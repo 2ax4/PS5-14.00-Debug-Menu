@@ -181,7 +181,13 @@ place.
 
 ## Credits
 
-Built on [galberik-userland](https://github.com/Andrew-dll/galberik-userland)
-by [Andrew-dll](https://github.com/Andrew-dll) and contributors. This repository's
-14.00 kernel read/write path, PTE-remap debug unlock, probe harness, and
-write-up are by [MotoSquid](https://github.com/MotoSquid).
+**Huge thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
+who originally posted the
+[galberik-userland](https://github.com/Andrew-dll/galberik-userland) userland
+exploit that makes this chain possible. Thanks also to upstream contributors
+[0xyg3n](https://github.com/0xyg3n), [jordyidk](https://github.com/jordyidk),
+[timytookatimber](https://github.com/timytookatimber) (14.00 offsets/testing),
+and [5a796d](https://github.com/5a796d) (14.10 offsets/testing).
+
+This repository's 14.00 kernel read/write path, PTE-remap debug unlock, probe
+harness, and write-up are by [MotoSquid](https://github.com/MotoSquid).

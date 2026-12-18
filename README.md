@@ -32,6 +32,11 @@ extension.
 > This is not a permanent jailbreak yet: the remap lives in the User's Guide /
 > WebContent process, so keep the console and Guide process alive to retain the
 > menu. After a reboot, run the probe again.
+>
+> **Special thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
+> who originally posted the
+> [galberik-userland](https://github.com/Andrew-dll/galberik-userland) userland
+> exploit — this milestone builds directly on his chain.
 
 <h2 align="center">NOT A FULL JAILBREAK!</h2>
 
@@ -357,7 +362,12 @@ Use this only on hardware you own and are authorised to test.
 
 ## Credits
 
-- [Andrew-dll](https://github.com/Andrew-dll)
+**Special thanks to [Andrew-dll](https://github.com/Andrew-dll)
+(`@Andriushkajs`) — original author of the
+[galberik-userland](https://github.com/Andrew-dll/galberik-userland) exploit.**
+This milestone builds directly on his original userland chain.
+
+- [Andrew-dll](https://github.com/Andrew-dll) — original galberik-userland exploit
 - [0xyg3n](https://github.com/0xyg3n)
 - [jordyidk](https://github.com/jordyidk)
 - [timytookatimber](https://github.com/timytookatimber) — 14.00 offset fixes and testing
