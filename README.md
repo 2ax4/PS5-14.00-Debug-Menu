@@ -11,14 +11,35 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="license"></a>
 </p>
 
-Userland-only WebKit exploit for the PlayStation 5 User's Guide WebView, firmware
-13.60 through 14.10.
+WebKit exploit for the PlayStation 5 User's Guide WebView, firmware 13.60
+through 14.10, with a PS5 14.00 kernel read/write + Debug Settings unlock
+extension.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/PS5%2014.00%20Debug%20Settings-UNLOCKED-8957e5?style=for-the-badge" alt="14.00 Debug Settings unlocked">
+</p>
+
+> ## Milestone: Debug Settings on PS5 14.00
+>
+> **2026-12-18:** Debug Settings is open on retail PS5 14.00 using
+> `payload.probe714.js`. The probe extends the userland chain with a
+> stale-GPU-PTE kernel read/write path and remaps the kernel debug-flag page
+> through a user copy page to bypass its NPT/hypervisor write protection.
+>
+> **See the full process, evidence, and step-by-step how-to:
+> [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md).**
+>
+> This is not a permanent jailbreak yet: the remap lives in the User's Guide /
+> WebContent process, so keep the console and Guide process alive to retain the
+> menu. After a reboot, run the probe again.
 
 <h2 align="center">NOT A FULL JAILBREAK!</h2>
 
-> **Scope.** This chain stays in userland. It does not contain a kernel
-> exploit, privilege escalation, or an ELF loader, and the payload runs inside
-> the sandboxed WebContent process (uid 1).
+> **Scope.** The base Galberik chain stays in userland (`CSSFontFace` UAF +
+> native ROP syscalls inside the sandboxed WebContent uid 1 process). The
+> 14.00 Debug Settings extension (`payload.probe714.js`) adds a kernel
+> read/write primitive and a temporary page-table remap of kernel debug flags.
+> There is still no ELF loader and no persistent root/Linux boot.
 
 ## Overview
 
@@ -41,7 +62,7 @@ replaces `Vector<std::reference_wrapper<CSSFontFace>>` with
 | Firmware | WebKit build | Offsets | Heap geometry | Status |
 |---|---|---|---|---|
 | `13.60` | `Neko.1340` (`e63acdc1…`) | verified | device-calibrated | reference profile |
-| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device |
+| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings unlocked (temporary per boot) |
 | `14.10` | `Neko.1400` | verified against dumps | device-calibrated | tested on device |
 | `14.20`+ | — | — | — | patched upstream, not supported |
 
@@ -57,16 +78,22 @@ offsets are shared.
 ## Quick start
 
 ```sh
-git clone https://github.com/Andrew-dll/galberik-userland.git
+git clone https://github.com/MotoSquid/PS5-14.00-Debug-Menu.git
 cd galberik-userland
 sudo python3 host.py
 ```
+
+This repository's 14.00 Debug Settings probe is the default POC
+(`window.POC_SCRIPT = 'payload.probe714.js'` in `document/en/ps5/index.html`).
+For the upstream base notification demo, change it to `payload.js`.
+The complete 14.00 walkthrough is in
+[DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md).
 
 `sudo` is required on Linux and macOS to bind `443` and `53`. On Windows run
 `py host.py` (or `python host.py`) without elevation, and allow Python through
 the firewall once so the console can reach the HTTPS host.
 
-`host.py` detects the host LAN address, writes `config/dns.conf`, and starts the
+`host.py` detects the host LAN address, writes a temporary DNS config, and starts the
 fake DNS server and the HTTPS host. `python3 host.py --help` lists `--port`,
 `--dns-port`, `--ip`, and `--no-dns`; `PS5_HOST_PORT`, `PS5_DNS_PORT` and
 `PS5_IP` provide the same defaults through the environment.
@@ -108,8 +135,17 @@ The page prints progress to the on-screen console and sends one beacon per
 step. A successful run ends with:
 
 - `VERDICT <pid>` — the chain completed and `<pid>` is the `getpid()` result;
-- a system notification reading `Galberik Userland. @Andriushkajs`;
+- a system notification reading `Galberik Userland. @Andriushkajs` (or
+  `Squids Userland. @motosquid` when using this fork's `payload.js`);
 - `POC ret=…` when the POC plan made additional native calls.
+
+For the 14.00 Debug Settings probe (`payload.probe714.js`), success also shows:
+
+- `P714H ... rootOk=1` — uid/euid/gid/egid 0 and capability 62 obtained;
+- `P714RB ... match=1` — the remapped `S` PTE reads back the new flags;
+- `P714K ... verifyOk=1|rootFinal=1` — verification and cleanup passed;
+- `P714$ ... copyOk=1|phase=cleanup|err=0` — final probe summary;
+- **Settings → ★Debug Settings** visible and openable on the console.
 
 Useful markers when diagnosing a failure:
 
@@ -151,6 +187,15 @@ function poc_run() {
 Native calls are synchronous: the JavaScript thread blocks until the ROP chain
 returns. Bulk I/O from a POC would need its own thread (`thr_new`) and a
 completion channel rather than an `await`.
+
+POC scripts may also define `poc_prepare()` (runs once after stack capture,
+before the main chain) and `poc_finish()` (runs after the chain). Post-pivot
+`native_call()` is not reliable on this build, so probes keep their syscalls in
+the main chain. The one-call template `payload.probe6.js` is the shape to use
+for Phase 2: `getpid` plus one syscall. Set `window.POC_SCRIPT` in
+`document/en/ps5/index.html` to select a plan; the default is `payload.js`.
+`SANDBOX_MAP.md` contains the Phase 1 results and `KERNEL_ROADMAP.md` the path
+from the userland chain to kernel access.
 
 ## Offsets
 
@@ -241,7 +286,7 @@ Everything goes to the console of the Python process:
 - **Page does not load after the certificate prompt.** Reopen User's Guide; a
   fresh console profile asks again.
 - **DNS does not resolve.** Check the fake DNS lines in the server console and
-  confirm `config/dns.conf` maps `manuals.playstation.net` to the host address.
+  confirm the temporary DNS config maps `manuals.playstation.net` to the host address.
   The console DNS must point at the host, with `0.0.0.0` as secondary.
 - **Port already in use.** `host.py` exits when it cannot bind `443` or `53`.
   Stop the other service, or move the ports with `--port` / `--dns-port` and
@@ -256,24 +301,46 @@ host.py                          HTTPS host, beacon receiver and launcher
 scripts/fakedns.py               fake DNS server
 scripts/dumpserver.py            optional TCP dump receiver (5656)
 certs/                           local TLS material (certificate + key)
+KERNEL_ROADMAP.md                path from the userland chain to kernel R/W
+PHASE1_REPORT.md                 Phase 1 sandbox attack-surface report
+PHASE2_PLAN.md                   Phase 2 kernel-vulnerability workstreams
+README.md                        project overview and quick start
+DEBUG_SETTINGS_14.00.md          14.00 Debug Settings process, evidence, how-to
+assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
+evidence/14.00-debug-settings-host.log  successful host.log run excerpt
+SANDBOX_MAP.md                   Phase 1 sandbox probe details and raw results
 document/en/ps5/
-  index.html                     User's Guide entry page
+  index.html                     User's Guide entry page (selects probe714)
   src/core.js                    logger, version, syscall table
   src/main.js                    bootstrap and firmware selection
+  src/poc/payload.js             notification POC plan
+  src/poc/payload.probe714.js    14.00 PTE-remap Debug Settings unlock
   src/webkit/arw.js              FontFace UAF and arbitrary read
   src/native/boot.js             stage locator, CFI graph, pivot
   src/native/rop.js              ROP chain builder
   src/native/call.js             native call helper
   src/native/arena.js            stage arena
-  src/poc/payload.js             POC plan
+  src/poc/payload.js             notification POC plan
+  src/poc/payload.probe.js       sandbox probe, batch 1
+  src/poc/payload.probe2.js      sandbox probe, batch 2
+  src/poc/payload.probe3.js      sandbox probe, batch 3
+  src/poc/payload.probe4.js      sandbox probe, batch 4
+  src/poc/payload.probe5.js      sandbox probe, batch 5 (umtx SHM)
+  src/poc/payload.probe6.js      one-call UMTX_OP_SHM template
+  src/poc/payload.probe7.js      errno control probe
+  src/poc/payload.probe8.js      libkernel stub diagnostic (XOM-limited)
+  src/poc/payload.probe9.js      full _umtx_op wrapper probe (needs dump)
   src/firmware/offsets/          per-firmware RVAs
   src/firmware/calibration/      per-firmware heap geometry
-tools/                           optional utilities
+tools/                           probe parser and offline probe test
 ```
 
 ## Limitations
 
-- No kernel read/write, no credential patch, no root.
+- The 14.00 Debug Settings unlock is temporary per boot / per Guide process; it
+  does not survive reboot.
+- No ELF loader and no boot path to Linux yet.
+- 13.60 / 14.10 retain the upstream userland-only chain.
 
 ## Security and legal
 

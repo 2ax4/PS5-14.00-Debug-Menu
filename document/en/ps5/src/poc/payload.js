@@ -15,7 +15,7 @@ function poc_run() {
 
   write32(request + 0x10, 0xffffffff);
   write32(request + 0x2c, 1);
-  write_string(request + 0x2d, 'Galberik Userland. @Andriushkajs');
+  write_string(request + 0x2d, 'Squids Userland. @motosquid');
   write_string(request + 0x42d, 'cxml://psnotification/tex_icon_system');
 
   return [poc_notify(request)];

@@ -8,17 +8,25 @@ import socket
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CERT = os.path.join(ROOT, "certs", "localhost.pem")
 DUMP_DIR = os.path.join(ROOT, "dump")
 CONFIG_DIR = os.path.join(ROOT, "config")
-DNS_CONF = os.path.join(CONFIG_DIR, "dns.conf")
+# Use user-writable path for dns.conf to avoid permission issues
+DNS_CONF = os.path.join(tempfile.gettempdir(), "galberik_dns.conf")
 DNS_SCRIPT = os.path.join(ROOT, "scripts", "fakedns.py")
 
 
 class RequestHandler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        super().end_headers()
+
     def log_request(self, code="-", size="-"):
         if not self.path.startswith("/beacon/"):
             print("[LOG] %s %s %s" % (self.command, self.path, code), flush=True)
@@ -30,6 +38,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         self.path = re.sub(r"^\/document\/(\w{2})\/ps5", "/document/en/ps5", self.path)
 
     def do_GET(self):
+        if self.path.startswith("/document/en/ps5/index.html") and "frame=1" in self.path:
+            self.path = "/document/en/ps5/frame_probe.html"
         self.replace_locale()
         if self.path.startswith("/docs/") or self.path.startswith("/tools/"):
             self.send_error(404)
