@@ -22,23 +22,29 @@ extension.
 > ## Milestone: Debug Settings on PS5 14.00
 >
 > **2026-12-18:** Debug Settings is open on retail PS5 14.00 using
-> `payload.probe714.js`. The probe extends the userland chain with a
-> stale-GPU-PTE kernel read/write path and remaps the kernel debug-flag page
-> through a user copy page to bypass its NPT/hypervisor write protection.
+> `payload.probe722.js`. The probe extends the userland chain with a
+> stale-GPU-PTE kernel read/write path and performs a **true physical write to
+> the protected kernel `LOAD2` debug-flag page** via GPU DMA: it patches the
+> process GPU `vmid` 8 KB leaf for a copy page to point at `S`'s physical frame,
+> copies the modified page, and restores the leaf. No CPU PTE remap is needed,
+> so the change survives closing/leaving the User's Guide while the console
+> stays on (until reboot). The earlier `probe714` PTE-remap path remains as an
+> automatic fallback.
 >
 > **See the full process, evidence, and step-by-step how-to:
 > [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md).**
 >
-> This is not a permanent jailbreak yet: the remap lives in the User's Guide /
-> WebContent process, so keep the console and Guide process alive to retain the
-> menu. **After `VERDICT`, short-press PS → Control Center → Home, then open
-> Settings from Home** (this suspends the Guide instead of closing it; don't use
-> Close App or reboot). After a reboot, run the probe again.
+> This is not a reboot-persistent jailbreak yet: the physical write still resets
+> on reboot (the kernel image reloads and KASLR changes). **After `VERDICT`,
+> short-press PS → Control Center → Home, then open Settings from Home → ★Debug
+> Settings.** After a reboot, run the probe again.
 >
-> **Expect a few attempts:** the fd-table tail reclaim is probabilistic. If the
-> probe reports a tail miss (`no-tail-or-tb` / `ready=0`) or Debug Settings does
-> not appear, close and reopen the User's Guide for a fresh WebContent process
-> and try again. Avoid `location.reload()` (it reuses the stale heap); a hard
+> **Expect a few attempts:** the fd-table tail reclaim is probabilistic, though
+> `probe722` adds a c2/P2 tail fallback, dual-donor free in round 9, and slot
+> flag bits that preserve `FREAD`/`FWRITE`. If the probe reports a tail miss
+> (`P722F ready=0`, `leak=none` / `ready=0`) or Debug Settings does not appear,
+> close and reopen the User's Guide for a fresh WebContent process and try
+> again. Avoid `location.reload()` (it reuses the stale heap); a hard
 > power-cycle between stubborn runs is fine.
 >
 > **Special thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
@@ -47,15 +53,17 @@ extension.
 > exploit — this milestone builds directly on his chain. **Huge respect and
 > thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
 > for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup that gave us
-> the kernel read path.
+> the kernel read path, and for the stability suggestions that helped land the
+> physical write.
 
 <h2 align="center">NOT A FULL JAILBREAK!</h2>
 
 > **Scope.** The base Galberik chain stays in userland (`CSSFontFace` UAF +
 > native ROP syscalls inside the sandboxed WebContent uid 1 process). The
-> 14.00 Debug Settings extension (`payload.probe714.js`) adds a kernel
-> read/write primitive and a temporary page-table remap of kernel debug flags.
-> There is still no ELF loader and no persistent root/Linux boot.
+> 14.00 Debug Settings extension (`payload.probe722.js`) adds a kernel
+> read/write primitive, a temporary GPU-vmid-leaf physical write to kernel debug
+> flags, and a probe714 PTE-remap fallback. There is still no ELF loader and no
+> persistent root/Linux boot.
 
 ## Overview
 
@@ -78,7 +86,7 @@ replaces `Vector<std::reference_wrapper<CSSFontFace>>` with
 | Firmware | WebKit build | Offsets | Heap geometry | Status |
 |---|---|---|---|---|
 | `13.60` | `Neko.1340` (`e63acdc1…`) | verified | device-calibrated | reference profile |
-| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings unlocked (temporary per boot) |
+| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings unlocked via physical write (survives Guide exit, until reboot) |
 | `14.10` | `Neko.1400` | verified against dumps | device-calibrated | tested on device |
 | `14.20`+ | — | — | — | patched upstream, not supported |
 
@@ -95,12 +103,12 @@ offsets are shared.
 
 ```sh
 git clone https://github.com/MotoSquid/PS5-14.00-Debug-Menu.git
-cd galberik-userland
+cd PS5-14.00-Debug-Menu
 sudo python3 host.py
 ```
 
 This repository's 14.00 Debug Settings probe is the default POC
-(`window.POC_SCRIPT = 'payload.probe714.js'` in `document/en/ps5/index.html`).
+(`window.POC_SCRIPT = 'payload.probe722.js'` in `document/en/ps5/index.html`).
 For the upstream base notification demo, change it to `payload.js`.
 The complete 14.00 walkthrough is in
 [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md).
@@ -155,13 +163,19 @@ step. A successful run ends with:
   `Squids Userland. @motosquid` when using this fork's `payload.js`);
 - `POC ret=…` when the POC plan made additional native calls.
 
-For the 14.00 Debug Settings probe (`payload.probe714.js`), success also shows:
+For the 14.00 Debug Settings probe (`payload.probe722.js`), success also shows:
 
-- `P714H ... rootOk=1` — uid/euid/gid/egid 0 and capability 62 obtained;
-- `P714RB ... match=1` — the remapped `S` PTE reads back the new flags;
-- `P714K ... verifyOk=1|rootFinal=1` — verification and cleanup passed;
-- `P714$ ... copyOk=1|phase=cleanup|err=0` — final probe summary;
+- `P722H ... rootOk=1` — uid/euid/gid/egid 0 and capability 62 obtained;
+- `P722V6 ...|newLeaf=...` and `P722VP ...|ret=0` — GPU vmid 8 KB leaf patched
+  to `S`'s physical frame;
+- `P722G2 ...|match=1` — GPU DMA wrote the real `LOAD2` page and kernel reads
+  show the new flags;
+- `P722K ... verifyOk=1|rootFinal=1` — verification and cleanup passed;
+- `P722$ ... gpuDirect=1|phase=cleanup|err=0` — final probe summary;
 - **Settings → ★Debug Settings** visible and openable on the console.
+
+The earlier PTE-remap probe (`payload.probe714.js`) reports `P714RB ... match=1`
+and `P714$ ... copyOk=1` instead.
 
 Useful markers when diagnosing a failure:
 
@@ -323,14 +337,16 @@ PHASE2_PLAN.md                   Phase 2 kernel-vulnerability workstreams
 README.md                        project overview and quick start
 DEBUG_SETTINGS_14.00.md          14.00 Debug Settings process, evidence, how-to
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
-evidence/14.00-debug-settings-host.log  successful host.log run excerpt
+evidence/14.00-debug-settings-physical-host.log  successful probe722 physical-write run
+evidence/14.00-debug-settings-host.log           earlier probe714 PTE-remap run
 SANDBOX_MAP.md                   Phase 1 sandbox probe details and raw results
 document/en/ps5/
-  index.html                     User's Guide entry page (selects probe714)
+  index.html                     User's Guide entry page (selects probe722)
   src/core.js                    logger, version, syscall table
   src/main.js                    bootstrap and firmware selection
   src/poc/payload.js             notification POC plan
-  src/poc/payload.probe714.js    14.00 PTE-remap Debug Settings unlock
+  src/poc/payload.probe714.js    earlier 14.00 PTE-remap Debug Settings unlock
+  src/poc/payload.probe722.js    14.00 GPU-vmid physical-write Debug Settings unlock
   src/webkit/arw.js              FontFace UAF and arbitrary read
   src/native/boot.js             stage locator, CFI graph, pivot
   src/native/rop.js              ROP chain builder
@@ -353,7 +369,8 @@ tools/                           probe parser and offline probe test
 
 ## Limitations
 
-- The 14.00 Debug Settings unlock is temporary per boot / per Guide process; it
+- The 14.00 Debug Settings unlock is temporary per boot: the physical write
+  survives closing/leaving the User's Guide while the console stays on, but it
   does not survive reboot.
 - No ELF loader and no boot path to Linux yet.
 - 13.60 / 14.10 retain the upstream userland-only chain.
@@ -381,10 +398,11 @@ This milestone builds directly on his original userland chain.
 **Huge respect and thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
 for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup
 ([gist](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)) that
-gave us the kernel read path this extension builds on.
+gave us the kernel read path and for stability suggestions (dual donor free,
+c2 tail fallback, unique slot flags, and the one-shot JIT direction).
 
 - [Andrew-dll](https://github.com/Andrew-dll) — original galberik-userland exploit
-- [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup
+- [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup + stability suggestions
 - [timytookatimber](https://github.com/timytookatimber) — upstream 14.00 offset fixes and testing
 - [5a796d](https://github.com/5a796d) — upstream 14.10 offsets and testing
 
