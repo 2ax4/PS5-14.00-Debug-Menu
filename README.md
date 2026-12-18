@@ -31,7 +31,15 @@ extension.
 >
 > This is not a permanent jailbreak yet: the remap lives in the User's Guide /
 > WebContent process, so keep the console and Guide process alive to retain the
-> menu. After a reboot, run the probe again.
+> menu. **After `VERDICT`, short-press PS → Control Center → Home, then open
+> Settings from Home** (this suspends the Guide instead of closing it; don't use
+> Close App or reboot). After a reboot, run the probe again.
+>
+> **Expect a few attempts:** the fd-table tail reclaim is probabilistic. If the
+> probe reports a tail miss (`no-tail-or-tb` / `ready=0`) or Debug Settings does
+> not appear, close and reopen the User's Guide for a fresh WebContent process
+> and try again. Avoid `location.reload()` (it reuses the stale heap); a hard
+> power-cycle between stubborn runs is fine.
 >
 > **Special thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
 > who originally posted the

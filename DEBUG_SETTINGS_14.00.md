@@ -98,9 +98,26 @@ Do **not** use **Options → Close App** on the User's Guide, reboot, or launch 
 memory-heavy game while you want the menu to remain available.
 
 Keep the console running and avoid rebooting or forcing the Guide process closed
-while you want the menu to remain available. If a run fails (for example no
-usable fd-table tail), close the User's Guide and reopen it to get a fresh
-WebContent process and try again.
+while you want the menu to remain available.
+
+### Expect a few attempts (fd-table tail miss)
+
+The exploit needs the retired fd-table tail page to land on one of the freed
+stale-GPU-PTE victim pages. That reclaim is probabilistic, so a run can end
+cleanly without the exploit primed (`no-tail-or-tb`, `ready=0`, or
+`P714L fail=cond`) and Debug Settings will not appear.
+
+On a miss:
+
+1. Close the User's Guide app completely, then reopen it from Settings. A fresh
+   WebContent process is required; an in-page `location.reload()` is known to
+   reuse the stale heap and keep missing.
+2. Wait for the probe to finish again (`VERDICT <pid>` / `P714$ ...`).
+3. If several fresh-process tries still miss, power-cycle the console between
+   serious runs, then run the probe again from a fresh boot.
+
+When a run succeeds, keep the console and the suspended User's Guide process
+alive as described above.
 
 ## How it works
 
