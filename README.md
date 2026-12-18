@@ -368,10 +368,9 @@ Use this only on hardware you own and are authorised to test.
 This milestone builds directly on his original userland chain.
 
 - [Andrew-dll](https://github.com/Andrew-dll) — original galberik-userland exploit
-- [0xyg3n](https://github.com/0xyg3n)
-- [jordyidk](https://github.com/jordyidk)
-- [timytookatimber](https://github.com/timytookatimber) — 14.00 offset fixes and testing
-- [5a796d](https://github.com/5a796d) — 14.10 offsets and testing
+- [timytookatimber](https://github.com/timytookatimber) — upstream 14.00 offset fixes and testing
+- [5a796d](https://github.com/5a796d) — upstream 14.10 offsets and testing
+- [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR notes that helped guide the kernel work
 
 For the time spent on research.
 
