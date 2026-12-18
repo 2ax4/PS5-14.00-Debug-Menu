@@ -184,14 +184,16 @@ place.
 **Huge thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
 who originally posted the
 [galberik-userland](https://github.com/Andrew-dll/galberik-userland) userland
-exploit that makes this chain possible. Thanks also to
-[timytookatimber](https://github.com/timytookatimber) (14.00 offsets/testing)
-and [5a796d](https://github.com/5a796d) (14.10 offsets/testing) for their
-upstream Galberik commits.
+exploit that makes this chain possible.
 
-Additional thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)
-for the public 14.00 stale-GPU-PTE / PF_ROUTE KASLR notes that helped guide the
-kernel-read/write experiments.
+**Huge respect and thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
+for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup
+([gist](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)); it
+gave us the kernel read path that this extension builds on.
+
+Thanks also to [timytookatimber](https://github.com/timytookatimber) (14.00
+offsets/testing) and [5a796d](https://github.com/5a796d) (14.10 offsets/testing)
+for their upstream Galberik commits.
 
 This repository's 14.00 kernel read/write path, PTE-remap debug unlock, probe
 harness, and write-up are by [MotoSquid](https://github.com/MotoSquid).

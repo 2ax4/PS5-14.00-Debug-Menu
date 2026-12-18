@@ -36,7 +36,10 @@ extension.
 > **Special thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
 > who originally posted the
 > [galberik-userland](https://github.com/Andrew-dll/galberik-userland) userland
-> exploit — this milestone builds directly on his chain.
+> exploit — this milestone builds directly on his chain. **Huge respect and
+> thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
+> for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup that gave us
+> the kernel read path.
 
 <h2 align="center">NOT A FULL JAILBREAK!</h2>
 
@@ -367,10 +370,15 @@ Use this only on hardware you own and are authorised to test.
 [galberik-userland](https://github.com/Andrew-dll/galberik-userland) exploit.**
 This milestone builds directly on his original userland chain.
 
+**Huge respect and thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
+for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup
+([gist](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)) that
+gave us the kernel read path this extension builds on.
+
 - [Andrew-dll](https://github.com/Andrew-dll) — original galberik-userland exploit
+- [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup
 - [timytookatimber](https://github.com/timytookatimber) — upstream 14.00 offset fixes and testing
 - [5a796d](https://github.com/5a796d) — upstream 14.10 offsets and testing
-- [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR notes that helped guide the kernel work
 
 For the time spent on research.
 
