@@ -81,8 +81,21 @@ demo, set it to `payload.js`.
    `P714K ... verifyOk=1`, `P714$ ... copyOk=1`, and `VERDICT <pid>`.
    (The PID and KASLR slide vary per boot; the 14.00 static offsets and flag
    changes stay the same.)
-5. Press **○** to leave the User's Guide, then open
-   **Settings → scroll to the bottom → ★Debug Settings**.
+5. Short-press the **PS button** to open the **Control Center**, select **Home**,
+   then open **Settings → scroll to the bottom → ★Debug Settings** (see note
+   below).
+
+### Keeping the User's Guide alive while checking Settings
+
+We did **not** close the User's Guide app. After `VERDICT`, we short-pressed the
+**PS button** to open the **Control Center**, selected **Home**, then opened
+**Settings** from the Home screen. Going to Home leaves the User's Guide app
+suspended in the background instead of closing it, so its WebContent process
+stays alive and the copy page backing `S` stays allocated. Settings is a system
+UI that then sees the remapped debug flags.
+
+Do **not** use **Options → Close App** on the User's Guide, reboot, or launch a
+memory-heavy game while you want the menu to remain available.
 
 Keep the console running and avoid rebooting or forcing the Guide process closed
 while you want the menu to remain available. If a run fails (for example no
