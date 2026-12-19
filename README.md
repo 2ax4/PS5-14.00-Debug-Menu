@@ -46,6 +46,8 @@ loader proof.
 > **Full process, evidence, and step-by-step how-to:**
 > [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md) and
 > [CODE_EXEC_ELF_14.00.md](CODE_EXEC_ELF_14.00.md).
+> **Progress visual from retail 14.00 → Linux:**
+> [ROADMAP_14.00.md](ROADMAP_14.00.md).
 >
 > **Scope:** this is a **minimal static single-`PT_LOAD` ELF64 loader proof** and
 > a temporary per-boot physical write — not yet a full dynamic loader, reboot-
@@ -366,6 +368,7 @@ PHASE2_PLAN.md                   Phase 2 kernel-vulnerability workstreams
 README.md                        project overview and quick start
 DEBUG_SETTINGS_14.00.md          14.00 Debug Settings process, evidence, how-to
 CODE_EXEC_ELF_14.00.md           14.00 JIT code exec, C payload, ELF64 loader proof
+ROADMAP_14.00.md                 visual progress ladder: retail 14.00 → Linux
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
 evidence/14.00-elf-loader-host.log         successful probe730 host run
 evidence/14.00-codeexec-milestones.log     selected probe723-730 beacons
