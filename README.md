@@ -22,10 +22,12 @@ loader proof.
   <img src="https://img.shields.io/badge/PS5%2014.00%20JIT%20CODE%20EXEC-UNSIGNED%20USERLAND-1f883d?style=for-the-badge" alt="14.00 unsigned JIT code execution">
 </p>
 
-> ## Milestone: Debug Settings + code execution + ELF64 loader proof (PS5 14.00)
+> ## Milestone: Debug Settings + code execution + ELF64 loader + AniketosHEN entry proof (PS5 14.00)
 >
-> **2026-12-18/19:** `payload.probe730.js` is the active POC and builds on two
-> major milestones on retail PS5 14.00:
+> **2026-12-18/19:** latest verified overnight milestone is the real
+> `AniketosHEN.elf` + `elfldr` entry proof (`probe745` / `probe747`) on retail
+> PS5 14.00. We have reached **Stage 8 of 11** on the
+> [progress roadmap](ROADMAP_14.00.md):
 >
 > 1. **Debug Settings true physical write (`probe722`).** The probe extends the
 >    userland chain with a stale-GPU-PTE kernel read/write path and performs a
@@ -42,6 +44,16 @@ loader proof.
 >    `PT_LOAD` validated, file copied into the `jitshm` mapping, entry called with
 >    the payload context. It returns `"HOME"` after checking loop sum, memory
 >    magic, libkernel `getpid`, and a notification call.
+> 3. **Overnight ELF loader + real `AniketosHEN.elf` entry proof (`probe731`–`745`).**
+>    The loader now handles multi-segment ELF64 PIE, BSS, `RELATIVE` relocations,
+>    `JUMP_SLOT`/NID imports, real libc/libkernel calls (`malloc`, `memset`,
+>    `memcpy`, `strlen`, `free`, `getpid`, notification), and chunked 64 KB /
+>    256 KB images with XHR binary fetch. `probe745` loaded the real 8.8 MB
+>    `AniketosHEN.elf` (3 `PT_LOAD`, 439 `RELATIVE`, 81 imports / 78 NIDs) into
+>    a `0x888000` jitshm and executed its real `_start` (`entryOk=1`,
+>    `CODEEXEC=1`, `VERDICT 84`). This is an **entry proof**: `kpipe`/`kdata`
+>    were zero, so AniketosHEN took its `-14` path and needed a diagnostic
+>    epilogue patch to return cleanly — full HEN boot is the next stage.
 >
 > **Full process, evidence, and step-by-step how-to:**
 > [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md) and
@@ -49,16 +61,15 @@ loader proof.
 > **Progress visual from retail 14.00 → Linux:**
 > [ROADMAP_14.00.md](ROADMAP_14.00.md).
 >
-> **Scope:** this is a **minimal static single-`PT_LOAD` ELF64 loader proof** and
-> a temporary per-boot physical write — not yet a full dynamic loader, reboot-
-> persistent jailbreak, or Linux boot. The active `probe730` includes the
-> `probe722` physical write and the `probe714` fallback. **After `VERDICT`,
-> short-press PS → Control Center → Home, then open Settings from Home → ★Debug
-> Settings.** After a reboot, run the probe again.
+> **Scope:** this is a **temporary per-boot** kernel write and an
+> **ELF64 PIE loader + AniketosHEN entry proof** — not yet a full HEN runtime,
+> reboot-persistent jailbreak, or Linux boot. **After `VERDICT`, short-press
+> PS → Control Center → Home, then open Settings from Home → ★Debug Settings.**
+> After a reboot, run the probe again.
 >
 > **Expect a few attempts:** the fd-table tail reclaim is probabilistic.
 > `probe722` adds a c2/P2 tail fallback, dual-donor free in round 9, and slot
-> flag bits that preserve `FREAD`/`FWRITE`; `probe730` constructs the ELF
+> flag bits that preserve `FREAD`/`FWRITE`; `probe730`+ constructs the ELF
 > `Uint8Array` lazily inside the map step to preserve heap behavior. On a tail
 > or tableB miss (`ready=0`, `leak=none`, or `hit=-1`), close and reopen the
 > User's Guide for a fresh WebContent process and retry. Avoid `location.reload()`
@@ -73,15 +84,37 @@ loader proof.
 > the kernel read path, the stability suggestions that helped land the physical
 > write, and the `jitshm`/one-shot JIT direction.
 
-<h2 align="center">NOT A FULL JAILBREAK!</h2>
+<h2 align="center">NOT A FULL JAILBREAK YET!</h2>
+
+## Progress at a glance — retail 14.00 → Linux
+
+**Current: Stage 8 of 11 — real `AniketosHEN.elf` loaded, relocated, and `_start` executed (entry proof).**
+
+| # | Stage | Status |
+|---:|---|---|
+| 1 | Retail stable 14.00 baseline | ✅ |
+| 2 | WebKit userland entry (`CSSFontFace` UAF → ARW + ROP syscalls) | ✅ |
+| 3 | Kernel R/W + root + cap62 (stale GPU PTE + forged fds) | ✅ |
+| 4 | Debug Settings true physical write (GPU-vmid 8 KB leaf + DMA) | ✅ |
+| 5 | Unsigned `jitshm` JIT code execution + compiled C payload | ✅ |
+| 6 | Minimal ELF64 loader (parse header/`PT_LOAD`, call entry) | ✅ |
+| 7 | ELF64 PIE + `RELATIVE` + `JUMP_SLOT`/NID + real imports + 256 KB images | ✅ |
+| 8 | Real `AniketosHEN.elf` + `elfldr` load + relocate + `_start` entry proof | ✅ entry proof / 🟡 full HEN boot |
+| 9 | Full AniketosHEN / `elfldr` handoff (valid kpipe/kdata + 14.00 stack) | ⬜ next |
+| 10 | Full jailbroken homebrew runtime (persistent R/W, kstuff, ShellUI) | ⬜ |
+| 11 | Linux boot on 14.00 (hypervisor/bootloader + kernel/drivers) | ⬜ final goal |
+
+Full details, evidence table, caveats, and Mermaid diagram:
+[ROADMAP_14.00.md](ROADMAP_14.00.md).
 
 > **Scope.** The base Galberik chain stays in userland (`CSSFontFace` UAF +
 > native ROP syscalls inside the sandboxed WebContent uid 1 process). The
-> 14.00 extension (`payload.probe730.js`) adds a kernel read/write primitive, a
-> temporary GPU-vmid-leaf physical write to kernel debug flags, a probe714
-> PTE-remap fallback, unsigned `jitshm` code execution, a compiled C payload,
-> and a minimal ELF64 loader proof. There is still no full dynamic loader or
-> persistent root/Linux boot.
+> 14.00 extension (`payload.probe745.js` / `probe730.js`) adds a kernel
+> read/write primitive, a temporary GPU-vmid-leaf physical write to kernel debug
+> flags, a probe714 PTE-remap fallback, unsigned `jitshm` code execution, a
+> compiled C payload, an ELF64 PIE loader with relocations/imports, and the real
+> AniketosHEN `_start` entry proof. There is still no full HEN runtime,
+> persistent root, or Linux boot.
 
 ## Overview
 

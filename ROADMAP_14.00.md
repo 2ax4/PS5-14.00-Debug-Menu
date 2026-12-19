@@ -24,8 +24,8 @@ RETAIL STABLE 14.00
   ├─ ✅ 7. Full ELF64 loading features (PIE, BSS, RELATIVE, JUMP_SLOT/NID,
   │       real libc/libkernel imports, multi-page 64KB/256KB image copy)
   │
-  ├─ ✅ 8. Real AniketosHEN.elf load + relocate + _start entry proof
-  │        (8.8 MB, 3 PT_LOAD, 439 RELATIVE, 81 imports / 78 NIDs)
+  ├─ ✅ 8. Real AniketosHEN.elf + elfldr load + relocate + _start entry
+  │        proofs (8.8 MB HEN / 397 KB elfldr; entry returned -14 with kpipe=0)
   │
   ├─ ⬜ 9. Full AniketosHEN / elfldr handoff — valid kpipe/kdata + payload_args,
   │        unpatched _start, bootstrapper → TCP 9021/9020 → elfldr on 14.00
@@ -47,7 +47,7 @@ RETAIL STABLE 14.00
 | 5 | Unsigned JIT code execution + C payload | `jitshm` RX/RW mappings; shellcode, libkernel calls, notification; compiled freestanding C payload | ✅ | `probe723` first exec (`eax=0x41414141`); `probe725`–`probe727`; `probe728` compiled C returns `"HOME"` | Still runs inside WebContent sandbox |
 | 6 | Minimal ELF64 loader | Parse ELF64 header + `PT_LOAD`, copy static ELF into `jitshm`, call `rx + (e_entry - p_vaddr)` | ✅ | `probe730`: 346-byte static ELF64, `e_entry=0x90`, `elfOk=1`, `CODEEXEC=1`, `VERDICT 134` | Single static RX `PT_LOAD` only |
 | 7 | Full ELF64 loading features | Multi-segment PIE, BSS zeroing, `RELATIVE` relocations, `JUMP_SLOT`/NID imports, real libc/libkernel calls (`malloc`, `memset`, `memcpy`, `strlen`, `free`, `getpid`, notification), multi-page/64 KB/256 KB images via XHR/chunked copy | ✅ | `probe731` PIE+RELATIVE; `probe732` JMP_SLOT; `probe733` 0x3000 image; `probe734` 64 KB/4 chunks; `probe736` real imports; `probe737` 256 KB/16 chunks; `probe738` XHR fetch | Still a self-contained loader proof; no full runtime/process setup yet |
-| 8 | Real AniketosHEN ELF load + `_start` entry proof | Fetch real 8,813,968-byte `AniketosHEN.elf`, parse 3 `PT_LOAD`, 439 `RELATIVE` + 81 symbol relocations (78/78 NIDs), map into `0x888000` RX/RWX `jitshm`, execute `_start` | ✅ entry proof / 🟡 full boot | `probe739` load+relocate; `probe740`–`probe743` crash diagnosis; `probe745` `P745JX` `loads=3`, `rela=439`, `sym=81`, `resCnt=78`, `entryOk=1`, `CODEEXEC=1`, `VERDICT 84` | `kpipe_addr`/`kdata_base_addr` were zero → AniketosHEN took `-14` path; needed diagnostic epilogue patch (`0x29d7a → jmp 0x29d96`, NOP `0x29d96/97`) to return cleanly. Not the full HEN stack yet. |
+| 8 | Real AniketosHEN / `elfldr` ELF load + `_start` entry proof | Fetch real 8,813,968-byte `AniketosHEN.elf` (3 `PT_LOAD`, 439 `RELATIVE` + 81 symbol relocations, 78/78 NIDs) and real 397,024-byte `elfldr-1360.elf` (3 `PT_LOAD`, 140 `RELATIVE` + 24 imports); map into RWX `jitshm` and execute `_start` | ✅ entry proof / 🟡 full boot | `probe739` load+relocate; `probe740`–`probe744` crash diagnosis; `probe745` AniketosHEN entry (`loads=3`, `rela=439`, `sym=81`, `resCnt=78`, `entryOk=1`, `CODEEXEC=1`, `VERDICT 84`); `probe747` real `elfldr` entry (`loads=3`, `rela=140`, `sym=24`, `entryOk=1`, `CODEEXEC=1`, `VERDICT 102`) | `kpipe_addr`/`kdata_base_addr` were zero → both took `-14` path and needed diagnostic epilogue patches to return cleanly. Not the full HEN stack yet. |
 | 9 | Full AniketosHEN / elfldr handoff | Valid kernel pipe/kdata `payload_args`, unpatched `_start`, bootstrapper → TCP 9021/9020 → `elfldr`/onion loader on 14.00 | ⬜ next | Reference: `AniketosHEN` upstream (currently 13.60 max) + `elfldr` | Need real kpipe/kdata kernel R/W context and 14.00 offsets for upstream stack |
 | 10 | Full jailbroken homebrew runtime | Persistent kernel R/W, reboot-persistent hooks, `kstuff`/`ShadowMountPlus`/daemon/ShellUI Toolbox, homebrew loading | ⬜ | Future work | Reboot persistence + 14.00 ports/offsets; package/homebrew setup |
 | 11 | Linux boot on 14.00 | Custom bootloader/hypervisor path + Linux kernel + initramfs + drivers on retail 14.00 | ⬜ final goal | Future work | Hypervisor/boot path not solved on 14.xx; requires kernel + low-level boot chain |
@@ -63,7 +63,7 @@ flowchart TB
     S5["5 · JIT code exec + C payload<br/>jitshm RX/RW"]:::done
     S6["6 · Minimal ELF64 loader<br/>probe730"]:::done
     S7["7 · Full ELF64 features<br/>PIE · RELATIVE · JUMP_SLOT/NID · 256 KB"]:::done
-    S8["8 · Real AniketosHEN load + _start<br/>probe745 · entry proof (-14 path)"]:::partial
+    S8["8 · Real AniketosHEN + elfldr load + _start<br/>probe745/747 · entry proof (-14 path)"]:::partial
     S9["9 · Full AniketosHEN / elfldr handoff<br/>valid kpipe/kdata · 14.00 stack"]:::todo
     S10["10 · Full jailbroken homebrew runtime<br/>persistent R/W · kstuff · ShellUI"]:::todo
     S11["11 · Linux boot on 14.00<br/>HV/bootloader + kernel + drivers"]:::todo
