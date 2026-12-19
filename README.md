@@ -32,7 +32,11 @@ loader proof.
 > **util** (`starting AniketosHEN Utilities...`, `[remote] ShellUI attached`).
 > The PS5 Home screen shows the live AniketosHEN stats overlay
 > ([screenshot](assets/aniketoshen-14.00-home.jpg); firmware 14.00, Shell FPS
-> 59.9, temps/fan/RAM/disk/IP) and ports **9021 + 9048** are open.
+> 59.9, temps/fan/RAM/disk/IP), the injected **★AniketosHEN Toolbox** menu is
+> open ([screenshot](assets/aniketoshen-14.00-toolbox.jpg): HEN Update Manager &
+> Launcher, Payload Manager, Connect from PC & Phone, Content Install &
+> Management, Game Tools, Account & Remote Play, x5Guard™), and ports
+> **9021 + 9048** are open.
 > We are in **Stage 10 of 11 (in progress)** on the
 > [progress roadmap](ROADMAP_14.00.md):
 >
@@ -474,6 +478,7 @@ ANIKETOSHEN_14.00.md             live AniketosHEN v0.04w on 14.00 + patched 14.0
 ROADMAP_14.00.md                 visual progress ladder: retail 14.00 → Linux
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
 assets/aniketoshen-14.00-home.jpg  AniketosHEN stats overlay live on PS5 14.00 Home
+assets/aniketoshen-14.00-toolbox.jpg  ★AniketosHEN Toolbox menu open on PS5 14.00
 evidence/14.00-aniketoshen-unpacker.log   patched unpacker prints version on 9021
 evidence/14.00-aniketoshen-bootstrapper.log  patched bootstrapper run / private 9020 timeouts
 evidence/14.00-aniketoshen-daemon.log     daemon + Toolbox online for SceShellUI pid=60

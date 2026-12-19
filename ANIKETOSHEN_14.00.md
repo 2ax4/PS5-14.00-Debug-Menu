@@ -4,6 +4,13 @@
 
 ![AniketosHEN stats overlay live on the PS5 14.00 Home screen](assets/aniketoshen-14.00-home.jpg)
 
+![★AniketosHEN Toolbox menu open on PS5 14.00](assets/aniketoshen-14.00-toolbox.jpg)
+
+The injected **★AniketosHEN Toolbox** menu is also open on 14.00
+([screenshot](assets/aniketoshen-14.00-toolbox.jpg)): HEN Update Manager &
+Launcher, Payload Manager, Connect from PC & Phone, Content Install &
+Management, Game Tools, Account & Remote Play, and x5Guard™.
+
 After `probe757` leaves the stable stock `elfldr-v0.28` loader listening on
 **TCP 9021**, the full **AniketosHEN v0.04w** homebrew/SDK stack can now run on
 PS5 14.00:
