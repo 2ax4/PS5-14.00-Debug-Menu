@@ -24,9 +24,12 @@ loader proof.
 
 > ## Milestone: Debug Settings + code execution + ELF64 loader + AniketosHEN entry proof (PS5 14.00)
 >
-> **2026-12-19:** latest verified milestone is **real `payload_args` + kernel
-> R/W `elfldr` `payload_init` returning 0 on PS5 14.00** (`probe749`, `VERDICT
-> 110`). We are in **Stage 9 of 11 (in progress)** on the
+> **2026-12-19:** latest verified milestone is a **stable homebrew ELF loader on
+> PS5 14.00**: `probe757` boots stock `elfldr-v0.28.elf` (real outer main →
+> bootstrap → separate `socksrv` process), leaves **TCP 9021** open after
+> `VERDICT 124`, and executes standalone ELF payloads on the console
+> (`HELLO_VIA_THUNK\n` and `NET_PAYLOAD_OK_FROM_PS5\n` callback).
+> We are in **Stage 10 of 11 (in progress)** on the
 > [progress roadmap](ROADMAP_14.00.md):
 >
 > 1. **Debug Settings true physical write (`probe722`).** The probe extends the
@@ -64,19 +67,29 @@ loader proof.
 >    completed and returned **0** (`entryOk=1`, `CODEEXEC=1`, `VERDICT 110`).
 >    Full AniketosHEN/HEN stack (`main`/bootstrapper) is next; AniketosHEN also
 >    needs the same 14.00 runtime compatibility patch.
+> 5. **Stable homebrew ELF loader + TCP 9021 payload execution (`probe757`).**
+>    Stock `elfldr-v0.28.elf` has native 14.00 offsets and a fixed `elfldr_spawn`
+>    (`pt_breakat(libkernel+15)`, eboot `main_offset=63`, separate `socksrv`
+>    process). `probe757` loads it, reaches `entryOut=0`/`CODEEXEC=1`/`VERDICT
+>    124`, and leaves **TCP 9021 open** after the probe returns. Standalone ELF
+>    payloads sent over 9021 ran on 14.00: `hello_thunk.elf` wrote
+>    `HELLO_VIA_THUNK\n`, and `net_thunk.elf` called back with
+>    `NET_PAYLOAD_OK_FROM_PS5\n` on TCP 1234. Use the `payload_args` syscall
+>    thunk (`libkernel getpid + 0xa`); inline `syscall` stalled.
 >
 > **Full process, evidence, and step-by-step how-to:**
 > [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md),
-> [CODE_EXEC_ELF_14.00.md](CODE_EXEC_ELF_14.00.md), and
-> [HEN_LOADER_14.00.md](HEN_LOADER_14.00.md).
+> [CODE_EXEC_ELF_14.00.md](CODE_EXEC_ELF_14.00.md),
+> [HEN_LOADER_14.00.md](HEN_LOADER_14.00.md), and
+> [HOMEBREW_LOADER_14.00.md](HOMEBREW_LOADER_14.00.md).
 > **Progress visual from retail 14.00 → Linux:**
 > [ROADMAP_14.00.md](ROADMAP_14.00.md).
 >
-> **Scope:** this is a **temporary per-boot** kernel write and an
-> **ELF64 PIE/import loader + real `elfldr` payload-init proof** — not yet a
-> full HEN stack runtime, reboot-persistent jailbreak, or Linux boot. **After
-> `VERDICT`, short-press PS → Control Center → Home, then open Settings from
-> Home → ★Debug Settings.** After a reboot, run the probe again.
+> **Scope:** this is a **temporary per-boot** kernel write and a **stable
+> userland homebrew ELF loader + payload runner** — not yet a reboot-persistent
+> jailbreak, full HEN/ShellUI stack, or Linux boot. **After `VERDICT`,
+> short-press PS → Control Center → Home, then open Settings from Home → ★Debug
+> Settings.** After a reboot, run the probe again.
 >
 > **Expect a few attempts:** the fd-table tail reclaim is probabilistic.
 > `probe722` adds a c2/P2 tail fallback, dual-donor free in round 9, and slot
@@ -99,7 +112,7 @@ loader proof.
 
 ## Progress at a glance — retail 14.00 → Linux
 
-**Current: Stage 9 of 11 (in progress) — real `payload_args` + kernel R/W `elfldr` `payload_init` returned 0 on PS5 14.00 (`probe749`).**
+**Current: Stage 10 of 11 (in progress) — stable `elfldr` v0.28 TCP 9021 homebrew loader + standalone ELF payload execution/callback on PS5 14.00 (`probe757`).**
 
 | # | Stage | Status |
 |---:|---|---|
@@ -111,8 +124,8 @@ loader proof.
 | 6 | Minimal ELF64 loader (parse header/`PT_LOAD`, call entry) | ✅ |
 | 7 | ELF64 PIE + `RELATIVE` + `JUMP_SLOT`/NID + real imports + 256 KB images | ✅ |
 | 8 | Real `AniketosHEN.elf` + `elfldr` load + relocate + `_start` entry proof | ✅ entry proof / 🟡 full HEN boot |
-| 9 | Real `payload_args` + kernel R/W `elfldr` `payload_init` succeeded (full HEN stack next) | 🟡 in progress |
-| 10 | Full jailbroken homebrew runtime (persistent R/W, kstuff, ShellUI) | ⬜ |
+| 9 | Real `payload_args` + kernel R/W `elfldr` init + stable TCP 9021 loader | ✅ |
+| 10 | Stable ELF payload execution/callback working; full HEN/kstuff/ShellUI stack next | 🟡 in progress |
 | 11 | Linux boot on 14.00 (hypervisor/bootloader + kernel/drivers) | ⬜ final goal |
 
 Full details, evidence table, caveats, and Mermaid diagram:
@@ -120,12 +133,14 @@ Full details, evidence table, caveats, and Mermaid diagram:
 
 > **Scope.** The base Galberik chain stays in userland (`CSSFontFace` UAF +
 > native ROP syscalls inside the sandboxed WebContent uid 1 process). The
-> 14.00 extension (`payload.probe749.js`) adds a kernel read/write primitive, a
+> 14.00 extension (`payload.probe757.js`) adds a kernel read/write primitive, a
 > temporary GPU-vmid-leaf physical write to kernel debug flags, a probe714
 > PTE-remap fallback, unsigned `jitshm` code execution, a compiled C payload, an
-> ELF64 PIE loader with relocations/imports, the real AniketosHEN/`elfldr`
-> entry proofs, and real `payload_args` + kernel R/W `elfldr` `payload_init`.
-> There is still no full HEN stack, persistent root, or Linux boot.
+> ELF64 PIE loader with relocations/imports, real AniketosHEN/`elfldr` entry
+> proofs, real `payload_args` + kernel R/W `elfldr` init, and a stable
+> `elfldr-v0.28` TCP 9021 homebrew loader that executes standalone ELF payloads.
+> There is still no full HEN/ShellUI stack, reboot-persistent root, or Linux
+> boot.
 
 ## Overview
 
@@ -148,7 +163,7 @@ replaces `Vector<std::reference_wrapper<CSSFontFace>>` with
 | Firmware | WebKit build | Offsets | Heap geometry | Status |
 |---|---|---|---|---|
 | `13.60` | `Neko.1340` (`e63acdc1…`) | verified | device-calibrated | reference profile |
-| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings physical write + JIT/ELF loader + real `payload_args`/`elfldr` `payload_init` |
+| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings physical write + ELF64/HEN loader + stable `elfldr` TCP 9021 homebrew payload execution |
 | `14.10` | `Neko.1400` | verified against dumps | device-calibrated | tested on device |
 | `14.20`+ | — | — | — | patched upstream, not supported |
 
@@ -170,9 +185,11 @@ sudo python3 host.py
 ```
 
 This repository's 14.00 probe is the default POC
-(`window.POC_SCRIPT = 'payload.probe749.js'` in `document/en/ps5/index.html`).
+(`window.POC_SCRIPT = 'payload.probe757.js'` in `document/en/ps5/index.html`).
 For the upstream base notification demo, change it to `payload.js`.
-See [HEN_LOADER_14.00.md](HEN_LOADER_14.00.md) for the overnight loader /
+See [HOMEBREW_LOADER_14.00.md](HOMEBREW_LOADER_14.00.md) for the stable
+`elfldr` TCP 9021 loader / payload execution walkthrough,
+[HEN_LOADER_14.00.md](HEN_LOADER_14.00.md) for the overnight loader /
 `elfldr` / `payload_args` walkthrough,
 [CODE_EXEC_ELF_14.00.md](CODE_EXEC_ELF_14.00.md) for the code-execution /
 ELF64-loader details, and
@@ -264,6 +281,13 @@ For the overnight `elfldr` probe (`payload.probe749.js`), success also shows:
 - `P749JX step=entry|eax=0x0|ret=0x0|outRaw=0x0|out=0|entryOk=1|CODEEXEC=1` —
   real `elfldr` `payload_init` completed and returned 0;
 - `P749$ ...|verifyOk=1|rootFinal=1|cleanup=8234|err=0` — final summary.
+
+For the stable homebrew loader probe (`payload.probe757.js`, tags `P756*`):
+success ends with `P756JX step=entry ...|out=0|entryOk=1|CODEEXEC=1`,
+`P756K ...|verifyOk=1|rootFinal=1`, and `VERDICT 124` (or current PID); after
+that **TCP 9021 stays open** and accepts ELF payloads. Sending
+`hello_thunk.elf` returns `HELLO_VIA_THUNK\n`; `net_thunk.elf` calls back to
+PC `:1234` with `NET_PAYLOAD_OK_FROM_PS5\n`.
 
 Useful markers when diagnosing a failure:
 
@@ -426,8 +450,11 @@ README.md                        project overview and quick start
 DEBUG_SETTINGS_14.00.md          14.00 Debug Settings process, evidence, how-to
 CODE_EXEC_ELF_14.00.md           14.00 JIT code exec, C payload, ELF64 loader proof
 HEN_LOADER_14.00.md              overnight ELF loader, AniketosHEN/elfldr, payload_args
+HOMEBREW_LOADER_14.00.md         stable elfldr-v0.28 TCP 9021 loader + payload callbacks
 ROADMAP_14.00.md                 visual progress ladder: retail 14.00 → Linux
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
+evidence/14.00-stable-homebrew-loader-host.log  successful probe757 host run
+evidence/14.00-elf-payload-callbacks.log        hello/net payload callback output
 evidence/14.00-elfldr-payload-init-host.log  successful probe749 host run
 evidence/14.00-hen-loader-milestones.log     selected probe731-749 beacons
 evidence/14.00-elf-loader-host.log         successful probe730 host run
@@ -436,7 +463,7 @@ evidence/14.00-debug-settings-physical-host.log  successful probe722 physical-wr
 evidence/14.00-debug-settings-host.log           earlier probe714 PTE-remap run
 SANDBOX_MAP.md                   Phase 1 sandbox probe details and raw results
 document/en/ps5/
-  index.html                     User's Guide entry page (selects probe749)
+  index.html                     User's Guide entry page (selects probe757)
   src/core.js                    logger, version, syscall table
   src/main.js                    bootstrap and firmware selection
   src/poc/payload.js             notification POC plan
@@ -444,6 +471,10 @@ document/en/ps5/
   src/poc/payload.probe722.js    14.00 GPU-vmid physical-write Debug Settings unlock
   src/poc/payload.probe723.js … payload.probe730.js  JIT code exec → ELF64 loader proof
   src/poc/payload.probe731.js … payload.probe749.js  overnight loader / AniketosHEN / elfldr
+  src/poc/payload.probe750.js … payload.probe757.js  stable elfldr-v0.28 TCP 9021 loader
+  src/poc/probe757_payload.elf   stock elfldr-v0.28.elf loaded by probe757
+  src/poc/hello_thunk.s / .elf   TCP 9021 test payload (HELLO_VIA_THUNK)
+  src/poc/net_thunk.s / .elf     TCP 9021 network callback payload
   src/poc/probe728_payload.c     freestanding compiled C homebrew payload source
   src/poc/probe728_payload.bin   218-byte compiled flat payload blob
   src/poc/probe730_payload.elf   346-byte static ELF64 executed by probe730
@@ -475,10 +506,11 @@ tools/                           probe parser and offline probe test
   survives closing/leaving the User's Guide while the console stays on, but it
   does not survive reboot.
 - ELF64 loading handles multi-segment PIE, BSS, `RELATIVE`, `JUMP_SLOT`/NID
-  imports, real libc/libkernel imports, and chunked 64/256 KB images; real
-  `elfldr` `payload_init` returns 0 with real kernel R/W `payload_args`.
-  Full AniketosHEN/HEN stack boot is not done yet; AniketosHEN needs a 14.00
-  runtime offset compatibility patch or newer SDK build.
+  imports, real libc/libkernel imports, chunked 64/256 KB images, and a stable
+  stock `elfldr-v0.28` TCP 9021 loader executing standalone ELF payloads
+  (`hello_thunk`, `net_thunk` network callback).
+- Full AniketosHEN/HEN/ShellUI homebrew stack is not booted yet; loader/payload
+  lifetime is still current boot/process (not reboot-persistent).
 - Full jailbreak / Linux boot not achieved.
 - 13.60 / 14.10 retain the upstream userland-only chain.
 
