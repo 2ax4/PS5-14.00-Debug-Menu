@@ -39,7 +39,7 @@ loader proof.
 > Launcher, Payload Manager, Connect from PC & Phone, Content Install &
 > Management, Game Tools, Account & Remote Play, x5Guard™), and ports
 > **9021 + 9048** are open. Three shutdown/reload cycles reached normal mode
-> cleanly (`boot step: done` in 6.6–6.9 s, no timeouts, no panic/system-error).
+> cleanly (`boot step: done` in 6.6–7.0 s, no timeouts, no panic/system-error).
 > We are in **Stage 10 of 11 (in progress)** on the
 > [progress roadmap](ROADMAP_14.00.md):
 >
@@ -559,7 +559,7 @@ tools/                           probe parser and offline probe test
   14.00 offsets and fixed private `:9020` spawn: a single `bootstrapper.elf`
   send over TCP 9021 auto-spawns daemon, ShellUI Toolbox (pid 60), util, Home
   screen overlay, port 9048; three shutdown/reload cycles completed cleanly in
-  normal mode (~6.6–6.9 s). Toolbox/kstuff retesting, reboot persistence and
+  normal mode (~6.6–7.0 s). Toolbox/kstuff retesting, reboot persistence and
   Linux boot remain.
 - Full jailbreak / Linux boot not achieved.
 - 13.60 / 14.10 retain the upstream userland-only chain.
