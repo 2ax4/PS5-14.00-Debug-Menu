@@ -125,6 +125,16 @@ loader proof.
 > or tableB miss (`ready=0`, `leak=none`, or `hit=-1`), close and reopen the
 > User's Guide for a fresh WebContent process and retry. Avoid `location.reload()`
 > (it reuses the stale heap); a hard power-cycle between stubborn runs is fine.
+> On a live armed bridge, [`scripts/probe_retry.py`](scripts/probe_retry.py)
+> automates that fresh-WebContent retry (Circle → Cross only after a confirmed
+> miss). During an active probe with a stalled log it answers the browser's
+> occasional "stop loading the page?" prompt with **No** (Left → Cross) so the
+> probe can finish, and stops when a successful VERDICT leaves TCP 9021 open.
+> It recovered a `pid81` miss on retry `pid85` (`hit=4096`, `verifyOk=1`,
+> `rootFinal=1`) and later runs unassisted on retries `pid102`, `pid105`, and
+> `pid111`. See [`PROBE_RETRY_14.00.md`](PROBE_RETRY_14.00.md) for setup and
+> `--ps5` / `--host-log` / `--bridge-dir` options
+> ([pid111 log](evidence/14.00-probe-retry-auto-pid111.log)).
 >
 > **Special thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
 > who originally posted the
@@ -486,6 +496,10 @@ DEBUG_SETTINGS_14.00.md          14.00 Debug Settings process, evidence, how-to
 CODE_EXEC_ELF_14.00.md           14.00 JIT code exec, C payload, ELF64 loader proof
 HEN_LOADER_14.00.md              overnight ELF loader, AniketosHEN/elfldr, payload_args
 HOMEBREW_LOADER_14.00.md         stable elfldr-v0.28 TCP 9021 loader + payload callbacks
+PROBE_RETRY_14.00.md             automates fresh-WebContent retries after probe757 misses
+scripts/probe_retry.py           host-log watcher + armed controller-bridge retry helper
+easy_hen_server.py               one-command tester server: exploit page + bootstrapper auto-send
+EASY_HEN_TESTERS.md              tester steps for the easy server
 ANIKETOSHEN_14.00.md             live + source-rebuilt AniketosHEN v0.04w on 14.00
 artifacts/aniketoshen-1400/      source patch, BUILD_INFO, SHA1SUMS (rebuilt 14.00 ELFs in release)
 ROADMAP_14.00.md                 visual progress ladder: retail 14.00 → Linux
@@ -500,6 +514,8 @@ evidence/14.00-aniketoshen-onion-loader-check.log  private 9020 bind check
 evidence/14.00-aniketoshen-rebuilt-reload-1-safe-to-normal.log  source-rebuilt reload 1
 evidence/14.00-aniketoshen-rebuilt-reload-2-normal-to-normal.log  source-rebuilt reload 2
 evidence/14.00-aniketoshen-rebuilt-reload-3-final-normal-to-normal.log  source-rebuilt reload 3 (final artifact)
+evidence/14.00-probe-retry-auto-pid85.log    early automated retry recovery (pid81 -> pid85)
+evidence/14.00-probe-retry-auto-pid111.log   beacon excerpt: unassisted retries 102/105/111
 evidence/14.00-stable-homebrew-loader-host.log  successful probe757 host run
 evidence/14.00-elf-payload-callbacks.log        hello/net payload callback output
 evidence/14.00-elfldr-payload-init-host.log  successful probe749 host run
