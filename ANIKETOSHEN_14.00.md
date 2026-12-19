@@ -29,14 +29,12 @@ PS5 14.00:
   fan duty, RAM/disk stats, **PS5 firmware 14.00**, local IP 192.168.1.185).
 
 > **Port status / caveat.** This is the real AniketosHEN v0.04w stack running
-> live on 14.00 with the prebuilt binaries patched for the 14.00 runtime offset
-> switch. The direct path (send patched `daemon_1400.elf` then
-> `util_1400.elf` over the external `socksrv` TCP 9021 loader) is verified.
-> The bootstrapper's automatic chain still logs `util ready timeout` /
-> `daemon ready timeout` because its embedded private loader on loopback
-> `127.0.0.1:9020` does not make them ready; we start the patched daemon/util
-> directly over 9021. Full one-shot bootstrap/hardening is the remaining next
-> step, along with reboot persistence and Linux boot.
+> live on 14.00. The earlier prebuilt assets were patched in place for the
+> 14.00 runtime offset switch; the stack is now also rebuilt cleanly from source
+> with native 14.00 offsets and a fixed private `:9020` loader, and a single
+> `bootstrapper.elf` send starts util + daemon + Toolbox automatically (see
+> “Source rebuild and shutdown/reload stability” below). Reboot persistence and
+> Linux boot remain future steps.
 
 ## What was patched for 14.00
 
@@ -78,7 +76,7 @@ Patch locations:
 sending patched `AniketosHEN_1400.elf` over 9021 produced
 `[AniketosHEN] info: AniketosHEN version=0.04w;`.
 
-### Bootstrapper runs but private 9020 spawn times out
+### Prebuilt binary bootstrapper run (earlier): private 9020 spawn timed out
 [`evidence/14.00-aniketoshen-bootstrapper.log`](evidence/14.00-aniketoshen-bootstrapper.log):
 46 MB patched bootstrapper logs `boot level normal`, `boot step: util`,
 `util ready timeout -- continuing`, `boot step: daemon`,
@@ -116,7 +114,7 @@ reported `bind 127.0.0.1:9020 failed: Address already in use`.
 [AniketosHEN utils] info: [remote] ShellUI attached
 ```
 
-## How to reproduce on 14.00
+## How to reproduce on 14.00 (prebuilt binary-patch path)
 
 1. Run `probe757` (stock `elfldr-v0.28` at TCP 9021) as in
    [HOMEBREW_LOADER_14.00.md](HOMEBREW_LOADER_14.00.md).
@@ -131,7 +129,100 @@ reported `bind 127.0.0.1:9020 failed: Address already in use`.
 Large payloads need a generous socket timeout (the 46 MB bootstrapper took
 ~3.5 seconds), and the accepted socket carries stdout/stderr logs.
 
-## Patched artifacts
+## Source rebuild and shutdown/reload stability (2026-12-19)
+
+The HEN stack was rebuilt from AniketosHEN source (`xS3Cx/AniketosHEN`
+`029bca4d`, dirty) with the local 14.00-capable PS5 SDK
+(`/tmp/opencode/ps5sdk`). The prebuilt pacbrew v0.41.1 SDK `crt1.o` only has
+the 13.60 `__kernel_init` case and produces payloads that exit before `main`
+on 14.00; the locally built SDK has the 14.00 case. Homebrew curl/OpenSSL/
+libpsl/zstd/zlib headers, static libraries and the CA bundle were taken from
+the pacbrew `ps5-payload-dev.tar.gz` release.
+
+Source changes (full patch in
+[`artifacts/aniketoshen-1400/AniketosHEN-source-1400.patch`](artifacts/aniketoshen-1400/AniketosHEN-source-1400.patch),
+build notes in [`artifacts/aniketoshen-1400/BUILD_INFO.md`](artifacts/aniketoshen-1400/BUILD_INFO.md),
+and rebuilt binaries attached to release
+[`14.00-aniketoshen-source`](https://github.com/MotoSquid/PS5-14.00-Debug-Menu/releases/tag/14.00-aniketoshen-source)):
+
+- `libhijacker/source/offsets.cpp`: 14.00–14.23 and missing 12.x/13.x
+  `allproc`/`security_flags`/`qa_flags`/`utoken_flags`/`root_vnode` cases.
+- `bootstrapper/source/bootstrap_safety.cpp`: `kKstuffMaxFirmware` raised to
+  `0x14230000`.
+- `libonion_elfldr/source/elfldr.c`: stock v0.28 spawn logic backported
+  (`pt_breakat` after `kernel_dynlib_entry_addr(pid,1)` + 15, heap `-1`,
+  eboot `main_offset` 58/63 by firmware).
+- Build fixes for Clang 23 (`-Wc2y-extensions`,
+  `-Wdeprecated-literal-operator`, `operator""_sv`).
+
+Verified via stock `elfldr-v0.28` socksrv on TCP 9021. `shutdown_aniketoshen.py`
+stops util, the private `:9020` loader and SceShellUI, then exits the daemon
+while leaving v0.28 socksrv on 9021 alive. After the bootstrapper's documented
+~65–80 s ShellUI settle window, a single send of the rebuilt
+`bootstrapper.elf` (46,488,536 B, SHA-1
+`4b3cd8595d1c9504cb4f9411bcc2d758ba0576ce`) starts the whole chain again,
+including a fresh rebuilt private loader, util and daemon.
+
+- **Cycle 1** (`safe -> normal`, 2026-12-19 13:57):
+  [`evidence/14.00-aniketoshen-rebuilt-reload-1-safe-to-normal.log`](evidence/14.00-aniketoshen-rebuilt-reload-1-safe-to-normal.log).
+  Logged `boot level normal (previous safe, unfinished=0, restarted=0,
+  ended by the user=0)`, `boot step: util` at t=4.22 s, `daemon` t=5.34 s,
+  `toolbox wait` t=6.47 s, `done` t=6.73 s, EOF 6.86 s.
+- **Cycle 2** (normal -> normal, 2026-12-19 13:59):
+  [`evidence/14.00-aniketoshen-rebuilt-reload-2-normal-to-normal.log`](evidence/14.00-aniketoshen-rebuilt-reload-2-normal-to-normal.log).
+  Logged `boot level normal (previous normal, unfinished=0, restarted=0,
+  ended by the user=1)`, `util` t=3.94 s, `daemon` t=5.06 s, `toolbox wait`
+  t=6.26 s, `done` t=6.93 s, EOF 6.93 s. Port 9048 open; PS5 Home screenshot
+  confirmed the live AniketosHEN stats overlay (`Shell FPS 57.9`, firmware
+  14.00) and no crash.
+- **Cycle 3** (final rebuilt artifact, normal -> normal, 2026-12-19 14:03–14:05):
+  [`evidence/14.00-aniketoshen-rebuilt-reload-3-final-normal-to-normal.log`](evidence/14.00-aniketoshen-rebuilt-reload-3-final-normal-to-normal.log).
+  Shutdown accepted at 14:03:52, settled 78 s, sent at 14:05:10; logged
+  `boot level normal (previous normal, unfinished=0, restarted=0, ended by the
+  user=0)`, `util` t=3.94 s, `daemon` t=5.06 s, `toolbox wait` t=6.19 s,
+  `done` t=6.46 s, EOF 6.57 s. Port 9048 open; PS5 Home screenshot confirmed
+  the live AniketosHEN stats overlay (`Shell FPS 59.9`, firmware 14.00) and no
+  crash.
+
+All three cycles reached normal mode, cleared the previous safe-mode marker,
+and completed without panic or system-error modal. Toolbox subpages, Connect
+from PC and Payload Manager have not yet been retested against the rebuilt
+stack.
+
+### Reproduce with the source-built bootstrapper
+
+1. Run `probe757` and wait for `VERDICT` plus **TCP 9021** open.
+2. Send the rebuilt `bootstrapper.elf` (46,488,536 B) over TCP 9021 in one
+   send (generous socket timeout). It starts the rebuilt embedded private
+   loader on loopback `:9020`, then util, daemon and the ShellUI Toolbox.
+3. Wait for `boot step: util` → `daemon` → `toolbox wait` → `done` (about
+   6–7 s in the verified cycles), confirm port 9048 is open and the Home
+   overlay is live.
+4. For a shutdown/reload, run `scripts/shutdown_aniketoshen.py`, wait the
+   documented ~65–80 s ShellUI settle window, then send `bootstrapper.elf`
+   again over TCP 9021.
+
+## Source-rebuilt artifacts for 14.00
+
+Attached to release
+[`14.00-aniketoshen-source`](https://github.com/MotoSquid/PS5-14.00-Debug-Menu/releases/tag/14.00-aniketoshen-source)
+and indexed in
+[`artifacts/aniketoshen-1400/`](artifacts/aniketoshen-1400/)
+(`AniketosHEN-source-1400.patch`, `BUILD_INFO.md`, `SHA1SUMS`,
+`bootstrapper.elf.sha1`, `bootstrapper.elf.lzma.size`):
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `AniketosHEN.elf` | 8,803,888 B | `3fc04728a50cca66bb616b3dcf31c1b6f0a3a196a9e44d037590aed958f25041` |
+| `bootstrapper.elf` | 46,488,536 B | `d1486196b5eeaf7a92d00ab0e831f4a489cd2e4ddd7bea5d87e56ce6636befd8` |
+| `daemon.elf` | 23,924,856 B | `62a1ad922264e10f986caf77f8b510ed2aada85d7a008e85bf7098e5f8458489` |
+| `util.elf` | 16,090,456 B | `40323039b7f558695a952f6f5af228704ca334713b10f1c404b9caa5c3816c3b` |
+| `shellui.elf` | 6,110,256 B | `0a28d55c18db81b4607b513a4355521515312fbefd360c0dfb49357bbda11922` |
+| `onion_elfldr.elf` | 132,776 B | `b1e91f03624fb93a21f643e4c7e7d0b99ae0ff02d1ec7c7caa1e21f2c2951105` |
+| `bootstrapper.elf.lzma` | 8,261,133 B | `aa86736392e6fce69ff2d9fdaf4551d5a792384a767621a686e1c9613c290d52` |
+| `AniketosHEN-source-1400.patch` | 9,339 B | `21854b3b68b166fa1ed3f77ff6d230256be41c48777a02dd0896f40f4949569b` |
+
+## Patched artifacts (prebuilt binary port)
 
 Attached to release
 [`14.00-aniketoshen`](https://github.com/MotoSquid/PS5-14.00-Debug-Menu/releases/tag/14.00-aniketoshen):
@@ -146,10 +237,10 @@ Attached to release
 
 ## Remaining work
 
-- Fix bootstrapper's private loopback `:9020` loader/spawn readiness so the
-  46 MB bootstrapper auto-starts util/daemon without direct 9021 asset sends.
-- Review remaining AniketosHEN/libhijacker 14.00 offset gaps/features
-  (`allproc`/`root_vnode`/`security_flags` were listed as missing upstream).
+- Private loopback `:9020` loader auto-start is now validated with the
+  source-rebuilt loader (fresh `9020` after shutdown, no "already available").
+- Exercise Toolbox subpages, Connect from PC and Payload Manager against the
+  rebuilt stack, and decide whether to enable/test kstuff on 14.00.
 - Reboot persistence and the Linux boot path remain future stages.
 
 ## Credits

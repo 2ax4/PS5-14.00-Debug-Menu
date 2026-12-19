@@ -22,12 +22,14 @@ loader proof.
   <img src="https://img.shields.io/badge/PS5%2014.00%20JIT%20CODE%20EXEC-UNSIGNED%20USERLAND-1f883d?style=for-the-badge" alt="14.00 unsigned JIT code execution">
 </p>
 
-> ## Milestone: Debug Settings + ELF64 loader + AniketosHEN live on PS5 14.00 🎉
+> ## Milestone: Debug Settings + ELF64 loader + AniketosHEN source-rebuilt on PS5 14.00 🎉
 >
-> **2026-12-19:** **AniketosHEN v0.04w is running live on PS5 14.00.** After
-> `probe757` boots stock `elfldr-v0.28.elf` and leaves **TCP 9021** open,
-> patched 14.00 AniketosHEN assets start the full stack: **daemon** (`starting
-> AniketosHEN (0x1400)`, `control_tcp: listening on 0.0.0.0:9048`,
+> **2026-12-19:** **AniketosHEN v0.04w is rebuilt from source and running live
+> on PS5 14.00.** After `probe757` boots stock `elfldr-v0.28.elf` and leaves
+> **TCP 9021** open, a **single send** of the source-built `bootstrapper.elf`
+> (46,488,536 B) auto-spawns the full stack through the rebuilt private `:9020`
+> loader: **daemon** (`starting AniketosHEN (0x1400)`,
+> `control_tcp: listening on 0.0.0.0:9048`,
 > `Toolbox online for SceShellUI pid=60`, `StartUp thread created!!`) and
 > **util** (`starting AniketosHEN Utilities...`, `[remote] ShellUI attached`).
 > The PS5 Home screen shows the live AniketosHEN stats overlay
@@ -36,7 +38,8 @@ loader proof.
 > open ([screenshot](assets/aniketoshen-14.00-toolbox.jpg): HEN Update Manager &
 > Launcher, Payload Manager, Connect from PC & Phone, Content Install &
 > Management, Game Tools, Account & Remote Play, x5Guard™), and ports
-> **9021 + 9048** are open.
+> **9021 + 9048** are open. Three shutdown/reload cycles reached normal mode
+> cleanly (`boot step: done` in 6.6–6.9 s, no timeouts, no panic/system-error).
 > We are in **Stage 10 of 11 (in progress)** on the
 > [progress roadmap](ROADMAP_14.00.md):
 >
@@ -84,17 +87,19 @@ loader proof.
 >    `HELLO_VIA_THUNK\n`, and `net_thunk.elf` called back with
 >    `NET_PAYLOAD_OK_FROM_PS5\n` on TCP 1234. Use the `payload_args` syscall
 >    thunk (`libkernel getpid + 0xa`); inline `syscall` stalled.
-> 6. **AniketosHEN v0.04w live on 14.00 (`ANIKETOSHEN_14.00.md`).** Stock
->    AniketosHEN prebuilt runtime lacked the 14.00 firmware case in its
->    `__kernel_init` switch. Patching the unpacker, the decompressed 46 MB
->    bootstrapper (9 occurrences across bootstrapper + embedded daemon/util/
->    onion_elfldr) for 14.00 offsets (`TEXT_BASE -0xce0000`, `ALLPROC
->    +0x28d9ea0`, `SECURITY_FLAGS +0xda4064`, `ROOTVNODE +0x315b510`,
->    `BUS_DATA_DEVICES +0x20a8878`) and sending patched `daemon_1400.elf` then
->    `util_1400.elf` over TCP 9021 runs the full HEN stack: daemon, ShellUI
->    Toolbox injection (pid 60), util/cheat engine, Home screen overlay,
->    9048 open. Caveat: bootstrapper's private loopback `:9020` auto-spawn still
->    times out; direct 9021 daemon/util send is the verified path.
+> 6. **AniketosHEN v0.04w live + source-rebuilt on 14.00 (`ANIKETOSHEN_14.00.md`).**
+>    Stock AniketosHEN prebuilt runtime lacked the 14.00 firmware case in its
+>    `__kernel_init` switch; it was first patched in place for 14.00 offsets and
+>    patched `daemon_1400.elf` + `util_1400.elf` ran over TCP 9021. The stack
+>    was then **rebuilt from source** (`xS3Cx/AniketosHEN` `029bca4d` +
+>    `AniketosHEN-source-1400.patch`) with a locally built 14.00 PS5 SDK:
+>    `libhijacker/source/offsets.cpp` gets 14.00–14.23 offsets,
+>    `kKstuffMaxFirmware` is raised to `0x14230000`, and `libonion_elfldr`
+>    backports stock v0.28 spawn logic (`libkernel_entry+15` breakpoint, heap
+>    `-1`, eboot `main_offset` 58/63). One 46,488,536 B `bootstrapper.elf` send
+>    now auto-spawns util + daemon + ShellUI Toolbox (pid 60) + Home overlay;
+>    three clean shutdown/reload cycles reached normal mode with ports
+>    9021/9048 open.
 >
 > **Full process, evidence, and step-by-step how-to:**
 > [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md),
@@ -106,8 +111,9 @@ loader proof.
 > [ROADMAP_14.00.md](ROADMAP_14.00.md).
 >
 > **Scope:** this is a **temporary per-boot** kernel write and a live
-> **AniketosHEN v0.04w stack via TCP 9021** — the HEN daemon/Toolbox/util/ShellUI
-> overlay is running, but bootstrapper auto-spawn, reboot persistence and the
+> **source-rebuilt AniketosHEN v0.04w stack via TCP 9021** — the full HEN stack
+> auto-spawns from a single bootstrapper send and survives clean
+> shutdown/reload, while Toolbox/kstuff retesting, reboot persistence and the
 > Linux boot path remain next. **After `VERDICT`, short-press PS → Control
 > Center → Home, then open Settings from Home → ★Debug Settings.** After a
 > reboot, run the probe again.
@@ -138,7 +144,7 @@ loader proof.
 
 ## Progress at a glance — retail 14.00 → Linux
 
-**Current: Stage 10 of 11 (in progress) — live AniketosHEN v0.04w stack on PS5 14.00 (daemon + Toolbox injected into SceShellUI pid 60 + util + Home overlay, ports 9021/9048 open) via stable `elfldr-v0.28` loader and patched 14.00 assets.**
+**Current: Stage 10 of 11 (in progress) — source-rebuilt AniketosHEN v0.04w live on PS5 14.00 (single bootstrapper send auto-spawns private `:9020` loader + daemon + ShellUI Toolbox pid 60 + util + Home overlay; 3 clean shutdown/reload cycles, ports 9021/9048 open) via stable `elfldr-v0.28` loader.**
 
 | # | Stage | Status |
 |---:|---|---|
@@ -151,7 +157,7 @@ loader proof.
 | 7 | ELF64 PIE + `RELATIVE` + `JUMP_SLOT`/NID + real imports + 256 KB images | ✅ |
 | 8 | Real `AniketosHEN.elf` + `elfldr` load + relocate + `_start` entry proof | ✅ entry proof / 🟡 full HEN boot |
 | 9 | Real `payload_args` + kernel R/W `elfldr` init + stable TCP 9021 loader | ✅ |
-| 10 | **AniketosHEN live on 14.00** (daemon + ShellUI Toolbox + util + Home stats overlay) via TCP 9021 patched 14.00 assets | 🟡 live / bootstrapper auto-spawn + persistence next |
+| 10 | **Source-rebuilt AniketosHEN live on 14.00** (single-send bootstrapper → rebuilt `:9020` loader + daemon + ShellUI Toolbox + util + Home overlay; 3 clean reloads) | ✅ live / 🟡 retest + persistence next |
 | 11 | Linux boot on 14.00 (hypervisor/bootloader + kernel/drivers) | ⬜ final goal |
 
 Full details, evidence table, caveats, and Mermaid diagram:
@@ -164,9 +170,10 @@ Full details, evidence table, caveats, and Mermaid diagram:
 > PTE-remap fallback, unsigned `jitshm` code execution, a compiled C payload, an
 > ELF64 PIE loader with relocations/imports, real AniketosHEN/`elfldr` entry
 > proofs, real `payload_args` + kernel R/W `elfldr` init, a stable `elfldr-v0.28`
-> TCP 9021 loader, and a **live AniketosHEN v0.04w stack on 14.00** (daemon,
-> ShellUI Toolbox, util, Home screen overlay). Bootstrapper auto-spawn, reboot
-> persistence and Linux boot remain next.
+> TCP 9021 loader, and a **source-rebuilt AniketosHEN v0.04w stack live on 14.00**
+> (single-send bootstrapper, daemon, ShellUI Toolbox, util, Home screen overlay;
+> 3 clean shutdown/reload cycles). Toolbox/kstuff retesting, reboot persistence
+> and Linux boot remain next.
 
 ## Overview
 
@@ -189,7 +196,7 @@ replaces `Vector<std::reference_wrapper<CSSFontFace>>` with
 | Firmware | WebKit build | Offsets | Heap geometry | Status |
 |---|---|---|---|---|
 | `13.60` | `Neko.1340` (`e63acdc1…`) | verified | device-calibrated | reference profile |
-| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings physical write + ELF64/HEN loader + **AniketosHEN v0.04w live on 14.00** |
+| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings physical write + ELF64/HEN loader + **source-rebuilt AniketosHEN v0.04w live on 14.00** |
 | `14.10` | `Neko.1400` | verified against dumps | device-calibrated | tested on device |
 | `14.20`+ | — | — | — | patched upstream, not supported |
 
@@ -479,7 +486,8 @@ DEBUG_SETTINGS_14.00.md          14.00 Debug Settings process, evidence, how-to
 CODE_EXEC_ELF_14.00.md           14.00 JIT code exec, C payload, ELF64 loader proof
 HEN_LOADER_14.00.md              overnight ELF loader, AniketosHEN/elfldr, payload_args
 HOMEBREW_LOADER_14.00.md         stable elfldr-v0.28 TCP 9021 loader + payload callbacks
-ANIKETOSHEN_14.00.md             live AniketosHEN v0.04w on 14.00 + patched 14.00 assets
+ANIKETOSHEN_14.00.md             live + source-rebuilt AniketosHEN v0.04w on 14.00
+artifacts/aniketoshen-1400/      source patch, BUILD_INFO, SHA1SUMS (rebuilt 14.00 ELFs in release)
 ROADMAP_14.00.md                 visual progress ladder: retail 14.00 → Linux
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
 assets/aniketoshen-14.00-home.jpg  AniketosHEN stats overlay live on PS5 14.00 Home
@@ -489,6 +497,9 @@ evidence/14.00-aniketoshen-bootstrapper.log  patched bootstrapper run / private 
 evidence/14.00-aniketoshen-daemon.log     daemon + Toolbox online for SceShellUI pid=60
 evidence/14.00-aniketoshen-util.log       AniketosHEN Utilities + ShellUI attached
 evidence/14.00-aniketoshen-onion-loader-check.log  private 9020 bind check
+evidence/14.00-aniketoshen-rebuilt-reload-1-safe-to-normal.log  source-rebuilt reload 1
+evidence/14.00-aniketoshen-rebuilt-reload-2-normal-to-normal.log  source-rebuilt reload 2
+evidence/14.00-aniketoshen-rebuilt-reload-3-final-normal-to-normal.log  source-rebuilt reload 3 (final artifact)
 evidence/14.00-stable-homebrew-loader-host.log  successful probe757 host run
 evidence/14.00-elf-payload-callbacks.log        hello/net payload callback output
 evidence/14.00-elfldr-payload-init-host.log  successful probe749 host run
@@ -544,10 +555,12 @@ tools/                           probe parser and offline probe test
 - ELF64 loading handles multi-segment PIE, BSS, `RELATIVE`, `JUMP_SLOT`/NID
   imports, real libc/libkernel imports, chunked 64/256 KB images, and a stable
   stock `elfldr-v0.28` TCP 9021 loader executing standalone ELF payloads.
-- **AniketosHEN v0.04w is live on 14.00** with patched 14.00 assets sent over
-  9021: daemon, ShellUI Toolbox (pid 60), util, Home screen overlay, port 9048.
-  The bootstrapper's private loopback `:9020` auto-spawn still times out, and
-  remaining libhijacker 14.00 offset gaps/hardening + reboot persistence remain.
+- **AniketosHEN v0.04w is live on 14.00, rebuilt from source** with native
+  14.00 offsets and fixed private `:9020` spawn: a single `bootstrapper.elf`
+  send over TCP 9021 auto-spawns daemon, ShellUI Toolbox (pid 60), util, Home
+  screen overlay, port 9048; three shutdown/reload cycles completed cleanly in
+  normal mode (~6.6–6.9 s). Toolbox/kstuff retesting, reboot persistence and
+  Linux boot remain.
 - Full jailbreak / Linux boot not achieved.
 - 13.60 / 14.10 retain the upstream userland-only chain.
 
