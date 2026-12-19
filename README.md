@@ -127,7 +127,12 @@ loader proof.
 > thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
 > for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup that gave us
 > the kernel read path, the stability suggestions that helped land the physical
-> write, and the `jitshm`/one-shot JIT direction.
+> write, and the `jitshm`/one-shot JIT direction. **And the deepest thanks and
+> respect to the [AniketosHEN](https://github.com/xS3Cx/AniketosHEN) authors —
+> **AlexZero** (author/maintainer) and **Andriushka.exe (`negus_fire`)**,
+> co-author/maintainer (GitHub [xS3Cx](https://github.com/xS3Cx)) — for the HEN
+> stack we ported to 14.00**, built on OnionHEN (麒麟/0xp0co and contributors),
+> etaHEN (LightningMods), and GoldHEN (SiSTR0).
 
 <h2 align="center">NOT A FULL JAILBREAK YET!</h2>
 
@@ -574,6 +579,12 @@ fallback, unique slot flags), and the one-shot JIT direction.
 
 - [Andrew-dll](https://github.com/Andrew-dll) — original galberik-userland exploit
 - [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup + stability suggestions + JIT direction
+- **[xS3Cx / AniketosHEN](https://github.com/xS3Cx/AniketosHEN)** — **AlexZero** (author/maintainer) and **Andriushka.exe (`negus_fire`)** (co-author/maintainer) — the HEN stack we ported to 14.00. Built on [OnionHEN](https://github.com/aydencharles/onionHEN) (麒麟/0xp0co & contributors), [etaHEN](https://github.com/LightningMods/etaHEN) (LightningMods), and [GoldHEN](https://github.com/GoldHEN/GoldHEN) (SiSTR0)
+- [EchoStretch / sleirsgoevy](https://github.com/EchoStretch/kstuff-lite) — kstuff-lite (bundled in AniketosHEN)
+- [drakmor](https://github.com/drakmor/ShadowMountPlus) — ShadowMountPlus (bundled in AniketosHEN)
+- [astrelsky](https://github.com/astrelsky/libhijacker) — libhijacker (bundled in AniketosHEN)
+- [buzzer-re](https://github.com/buzzer-re/NineS) — NineS ShellUI injection (bundled in AniketosHEN)
+- [ps5-payload-dev](https://github.com/ps5-payload-dev/elfldr) — elfldr / PS5 Payload SDK (John Törnblom)
 - [timytookatimber](https://github.com/timytookatimber) — upstream 14.00 offset fixes and testing
 - [5a796d](https://github.com/5a796d) — upstream 14.10 offsets and testing
 

@@ -154,10 +154,27 @@ Attached to release
 
 ## Credits
 
-Real AniketosHEN v0.04w stack and assets are from
-[xS3Cx/AniketosHEN](https://github.com/xS3Cx/AniketosHEN). Stable TCP 9021
-loader is stock [ps5-payload-elfldr](https://github.com/ps5-payload-dev/elfldr)
-v0.28 loaded by `probe757`. Original Galberik userland exploit by
+**The deepest respect and thanks to the [AniketosHEN](https://github.com/xS3Cx/AniketosHEN) authors —
+the HEN we ported to PS5 14.00:**
+
+- **AlexZero** — author/maintainer of AniketosHEN (Shell Menu and its styles,
+  Home/System look, customization, HEN button, tabs, fonts/avatars, cheats/info/trophy tools, artwork).
+- **Andriushka.exe (`negus_fire`)** — co-author/maintainer of AniketosHEN
+  (Payload Manager, HEN Update Manager & release flow, configurable Home tabs, Toolbox reorganisation).
+- Project repository: [xS3Cx/AniketosHEN](https://github.com/xS3Cx/AniketosHEN) (v0.04w assets used here).
+
+AniketosHEN is a fork of [OnionHEN](https://github.com/aydencharles/onionHEN)
+(麒麟/0xp0co and contributors), built on
+[etaHEN](https://github.com/LightningMods/etaHEN) by LightningMods and inspired
+by [GoldHEN](https://github.com/GoldHEN/GoldHEN) by SiSTR0. Bundled/referenced
+components include [kstuff-lite](https://github.com/EchoStretch/kstuff-lite)
+(EchoStretch, sleirsgoevy), [ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)
+(drakmor), [libhijacker](https://github.com/astrelsky/libhijacker) (astrelsky),
+[NineS](https://github.com/buzzer-re/NineS) (buzzer-re), and
+[elfldr](https://github.com/ps5-payload-dev/elfldr) / PS5 Payload SDK (John Törnblom).
+
+The stable TCP 9021 loader is stock `elfldr-v0.28` from the elfldr project,
+loaded by `probe757`. Original Galberik userland exploit by
 [Andrew-dll](https://github.com/Andrew-dll); stale-GPU-PTE / PF_ROUTE KASLR
 writeup and JIT direction by
 [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e).
