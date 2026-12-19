@@ -12,40 +12,55 @@
 </p>
 
 WebKit exploit for the PlayStation 5 User's Guide WebView, firmware 13.60
-through 14.10, with a PS5 14.00 kernel read/write + Debug Settings unlock
-extension.
+through 14.10, with a PS5 14.00 extension covering kernel read/write, Debug
+Settings, unsigned `jitshm` code execution, a compiled C payload, and an ELF64
+loader proof.
 
 <p align="center">
   <img src="https://img.shields.io/badge/PS5%2014.00%20Debug%20Settings-UNLOCKED-8957e5?style=for-the-badge" alt="14.00 Debug Settings unlocked">
+  <img src="https://img.shields.io/badge/PS5%2014.00%20ELF64%20LOADER-PROOF-2ea44f?style=for-the-badge" alt="14.00 ELF64 loader proof">
+  <img src="https://img.shields.io/badge/PS5%2014.00%20JIT%20CODE%20EXEC-UNSIGNED%20USERLAND-1f883d?style=for-the-badge" alt="14.00 unsigned JIT code execution">
 </p>
 
-> ## Milestone: Debug Settings on PS5 14.00
+> ## Milestone: Debug Settings + code execution + ELF64 loader proof (PS5 14.00)
 >
-> **2026-12-18:** Debug Settings is open on retail PS5 14.00 using
-> `payload.probe722.js`. The probe extends the userland chain with a
-> stale-GPU-PTE kernel read/write path and performs a **true physical write to
-> the protected kernel `LOAD2` debug-flag page** via GPU DMA: it patches the
-> process GPU `vmid` 8 KB leaf for a copy page to point at `S`'s physical frame,
-> copies the modified page, and restores the leaf. No CPU PTE remap is needed,
-> so the change survives closing/leaving the User's Guide while the console
-> stays on (until reboot). The earlier `probe714` PTE-remap path remains as an
-> automatic fallback.
+> **2026-12-18/19:** `payload.probe730.js` is the active POC and builds on two
+> major milestones on retail PS5 14.00:
 >
-> **See the full process, evidence, and step-by-step how-to:
-> [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md).**
+> 1. **Debug Settings true physical write (`probe722`).** The probe extends the
+>    userland chain with a stale-GPU-PTE kernel read/write path and performs a
+>    true physical write to the protected kernel `LOAD2` debug-flag page via GPU
+>    DMA (patches the process GPU `vmid` 8 KB leaf for a copy page to point at
+>    `S`'s physical frame, copies the modified page, restores the leaf). No CPU
+>    PTE remap is needed, so the change survives closing/leaving the User's Guide
+>    while the console stays on (until reboot). The earlier `probe714` PTE-remap
+>    path remains as an automatic fallback.
+> 2. **Unsigned userland code execution + ELF64 loader proof (`probe723`–`730`).**
+>    The chain unlocks `jitshm`, maps executable RX + writable RW aliases, runs
+>    hand-written shellcode, then executes a compiled freestanding C payload, and
+>    finally parses and executes a static ELF64 (`probe730`): header + one RX
+>    `PT_LOAD` validated, file copied into the `jitshm` mapping, entry called with
+>    the payload context. It returns `"HOME"` after checking loop sum, memory
+>    magic, libkernel `getpid`, and a notification call.
 >
-> This is not a reboot-persistent jailbreak yet: the physical write still resets
-> on reboot (the kernel image reloads and KASLR changes). **After `VERDICT`,
+> **Full process, evidence, and step-by-step how-to:**
+> [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md) and
+> [CODE_EXEC_ELF_14.00.md](CODE_EXEC_ELF_14.00.md).
+>
+> **Scope:** this is a **minimal static single-`PT_LOAD` ELF64 loader proof** and
+> a temporary per-boot physical write — not yet a full dynamic loader, reboot-
+> persistent jailbreak, or Linux boot. The active `probe730` includes the
+> `probe722` physical write and the `probe714` fallback. **After `VERDICT`,
 > short-press PS → Control Center → Home, then open Settings from Home → ★Debug
 > Settings.** After a reboot, run the probe again.
 >
-> **Expect a few attempts:** the fd-table tail reclaim is probabilistic, though
+> **Expect a few attempts:** the fd-table tail reclaim is probabilistic.
 > `probe722` adds a c2/P2 tail fallback, dual-donor free in round 9, and slot
-> flag bits that preserve `FREAD`/`FWRITE`. If the probe reports a tail miss
-> (`P722F ready=0`, `leak=none` / `ready=0`) or Debug Settings does not appear,
-> close and reopen the User's Guide for a fresh WebContent process and try
-> again. Avoid `location.reload()` (it reuses the stale heap); a hard
-> power-cycle between stubborn runs is fine.
+> flag bits that preserve `FREAD`/`FWRITE`; `probe730` constructs the ELF
+> `Uint8Array` lazily inside the map step to preserve heap behavior. On a tail
+> or tableB miss (`ready=0`, `leak=none`, or `hit=-1`), close and reopen the
+> User's Guide for a fresh WebContent process and retry. Avoid `location.reload()`
+> (it reuses the stale heap); a hard power-cycle between stubborn runs is fine.
 >
 > **Special thanks to [Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)**,
 > who originally posted the
@@ -53,16 +68,17 @@ extension.
 > exploit — this milestone builds directly on his chain. **Huge respect and
 > thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
 > for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup that gave us
-> the kernel read path, and for the stability suggestions that helped land the
-> physical write.
+> the kernel read path, the stability suggestions that helped land the physical
+> write, and the `jitshm`/one-shot JIT direction.
 
 <h2 align="center">NOT A FULL JAILBREAK!</h2>
 
 > **Scope.** The base Galberik chain stays in userland (`CSSFontFace` UAF +
 > native ROP syscalls inside the sandboxed WebContent uid 1 process). The
-> 14.00 Debug Settings extension (`payload.probe722.js`) adds a kernel
-> read/write primitive, a temporary GPU-vmid-leaf physical write to kernel debug
-> flags, and a probe714 PTE-remap fallback. There is still no ELF loader and no
+> 14.00 extension (`payload.probe730.js`) adds a kernel read/write primitive, a
+> temporary GPU-vmid-leaf physical write to kernel debug flags, a probe714
+> PTE-remap fallback, unsigned `jitshm` code execution, a compiled C payload,
+> and a minimal ELF64 loader proof. There is still no full dynamic loader or
 > persistent root/Linux boot.
 
 ## Overview
@@ -86,7 +102,7 @@ replaces `Vector<std::reference_wrapper<CSSFontFace>>` with
 | Firmware | WebKit build | Offsets | Heap geometry | Status |
 |---|---|---|---|---|
 | `13.60` | `Neko.1340` (`e63acdc1…`) | verified | device-calibrated | reference profile |
-| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings unlocked via physical write (survives Guide exit, until reboot) |
+| `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings physical write + `jitshm` code exec + ELF64 loader proof |
 | `14.10` | `Neko.1400` | verified against dumps | device-calibrated | tested on device |
 | `14.20`+ | — | — | — | patched upstream, not supported |
 
@@ -107,11 +123,13 @@ cd PS5-14.00-Debug-Menu
 sudo python3 host.py
 ```
 
-This repository's 14.00 Debug Settings probe is the default POC
-(`window.POC_SCRIPT = 'payload.probe722.js'` in `document/en/ps5/index.html`).
+This repository's 14.00 probe is the default POC
+(`window.POC_SCRIPT = 'payload.probe730.js'` in `document/en/ps5/index.html`).
 For the upstream base notification demo, change it to `payload.js`.
-The complete 14.00 walkthrough is in
-[DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md).
+See [CODE_EXEC_ELF_14.00.md](CODE_EXEC_ELF_14.00.md) for the code-execution /
+ELF64-loader walkthrough and
+[DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md) for the Debug Settings
+physical-write walkthrough.
 
 `sudo` is required on Linux and macOS to bind `443` and `53`. On Windows run
 `py host.py` (or `python host.py`) without elevation, and allow Python through
@@ -176,6 +194,17 @@ For the 14.00 Debug Settings probe (`payload.probe722.js`), success also shows:
 
 The earlier PTE-remap probe (`payload.probe714.js`) reports `P714RB ... match=1`
 and `P714$ ... copyOk=1` instead.
+
+For the code-execution / ELF64 loader probe (`payload.probe730.js`), success also shows:
+
+- `P730G2 ...|match=1` — the `probe722` GPU-DMA physical debug-flags write succeeded;
+- `P730J2 ...|bitsOk=1` — live credential flags 61/62 and `cred+0x82` bit 7 set;
+- `P730JX step=map ...|elfOk=1|eEntry=0x90|ePh=1|pFilesz=0x15a|entry=...` —
+  ELF64 header/`PT_LOAD` parsed and entry computed;
+- `P730JX step=write ...|w=346|r=346|ok=1` — ELF copied into the `jitshm` map;
+- `P730JX step=call ...|ret=0x484f4d45|retOk=1|pidOk=1|notifyOk=1|sumOk=1|memOk=1|CODEEXEC=1`
+  — compiled C payload ran and returned `"HOME"`;
+- `P730$ ...|gpuDirect=1|jxOk=1|elfOk=1|phase=cleanup|err=0` — final summary.
 
 Useful markers when diagnosing a failure:
 
@@ -336,17 +365,24 @@ PHASE1_REPORT.md                 Phase 1 sandbox attack-surface report
 PHASE2_PLAN.md                   Phase 2 kernel-vulnerability workstreams
 README.md                        project overview and quick start
 DEBUG_SETTINGS_14.00.md          14.00 Debug Settings process, evidence, how-to
+CODE_EXEC_ELF_14.00.md           14.00 JIT code exec, C payload, ELF64 loader proof
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
+evidence/14.00-elf-loader-host.log         successful probe730 host run
+evidence/14.00-codeexec-milestones.log     selected probe723-730 beacons
 evidence/14.00-debug-settings-physical-host.log  successful probe722 physical-write run
 evidence/14.00-debug-settings-host.log           earlier probe714 PTE-remap run
 SANDBOX_MAP.md                   Phase 1 sandbox probe details and raw results
 document/en/ps5/
-  index.html                     User's Guide entry page (selects probe722)
+  index.html                     User's Guide entry page (selects probe730)
   src/core.js                    logger, version, syscall table
   src/main.js                    bootstrap and firmware selection
   src/poc/payload.js             notification POC plan
   src/poc/payload.probe714.js    earlier 14.00 PTE-remap Debug Settings unlock
   src/poc/payload.probe722.js    14.00 GPU-vmid physical-write Debug Settings unlock
+  src/poc/payload.probe723.js … payload.probe730.js  JIT code exec → ELF64 loader proof
+  src/poc/probe728_payload.c     freestanding compiled C homebrew payload source
+  src/poc/probe728_payload.bin   218-byte compiled flat payload blob
+  src/poc/probe730_payload.elf   346-byte static ELF64 executed by probe730
   src/webkit/arw.js              FontFace UAF and arbitrary read
   src/native/boot.js             stage locator, CFI graph, pivot
   src/native/rop.js              ROP chain builder
@@ -372,7 +408,9 @@ tools/                           probe parser and offline probe test
 - The 14.00 Debug Settings unlock is temporary per boot: the physical write
   survives closing/leaving the User's Guide while the console stays on, but it
   does not survive reboot.
-- No ELF loader and no boot path to Linux yet.
+- ELF64 loading is a **minimal static single-`PT_LOAD` loader proof**: no
+  multiple segments, PIE relocations/dynamic linker, libc, or argv/env setup yet.
+- Full jailbreak / Linux boot not achieved.
 - 13.60 / 14.10 retain the upstream userland-only chain.
 
 ## Security and legal
@@ -398,11 +436,11 @@ This milestone builds directly on his original userland chain.
 **Huge respect and thanks to [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)**
 for the public PS5 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup
 ([gist](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)) that
-gave us the kernel read path and for stability suggestions (dual donor free,
-c2 tail fallback, unique slot flags, and the one-shot JIT direction).
+gave us the kernel read path, stability suggestions (dual donor free, c2 tail
+fallback, unique slot flags), and the one-shot JIT direction.
 
 - [Andrew-dll](https://github.com/Andrew-dll) — original galberik-userland exploit
-- [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup + stability suggestions
+- [mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e) — public 14.00 stale-GPU-PTE / PF_ROUTE KASLR writeup + stability suggestions + JIT direction
 - [timytookatimber](https://github.com/timytookatimber) — upstream 14.00 offset fixes and testing
 - [5a796d](https://github.com/5a796d) — upstream 14.10 offsets and testing
 
