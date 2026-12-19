@@ -1,6 +1,6 @@
 # PS5 14.00 progress ladder — retail stable to full jailbroken Linux
 
-**Current position: Stage 8 of 11 — real `AniketosHEN.elf` loaded, relocated, and `_start` executed (entry proof; full HEN boot is next).**
+**Current position: Stage 9 of 11 — in progress. Real `payload_args` + kernel R/W `elfldr` `payload_init` returned 0 on PS5 14.00 (`probe749`, `VERDICT 110`). Full AniketosHEN/HEN stack boot is next.**
 
 Legend: ✅ verified on retail PS5 14.00 · 🟡 partial / proof only · ⬜ remaining
 
@@ -27,8 +27,9 @@ RETAIL STABLE 14.00
   ├─ ✅ 8. Real AniketosHEN.elf + elfldr load + relocate + _start entry
   │        proofs (8.8 MB HEN / 397 KB elfldr; entry returned -14 with kpipe=0)
   │
-  ├─ ⬜ 9. Full AniketosHEN / elfldr handoff — valid kpipe/kdata + payload_args,
-  │        unpatched _start, bootstrapper → TCP 9021/9020 → elfldr on 14.00
+  ├─ 🟡 9. Real payload_args + kernel R/W elfldr payload_init on 14.00
+  │        (probe749 returns 0; full AniketosHEN/HEN stack + 14.00 runtime
+  │        patch still next)
   │
   ├─ ⬜ 10. Full jailbroken homebrew runtime on 14.00 (persistent kernel R/W,
   │         kstuff/daemon/ShellUI Toolbox/homebrew launch)
@@ -48,7 +49,7 @@ RETAIL STABLE 14.00
 | 6 | Minimal ELF64 loader | Parse ELF64 header + `PT_LOAD`, copy static ELF into `jitshm`, call `rx + (e_entry - p_vaddr)` | ✅ | `probe730`: 346-byte static ELF64, `e_entry=0x90`, `elfOk=1`, `CODEEXEC=1`, `VERDICT 134` | Single static RX `PT_LOAD` only |
 | 7 | Full ELF64 loading features | Multi-segment PIE, BSS zeroing, `RELATIVE` relocations, `JUMP_SLOT`/NID imports, real libc/libkernel calls (`malloc`, `memset`, `memcpy`, `strlen`, `free`, `getpid`, notification), multi-page/64 KB/256 KB images via XHR/chunked copy | ✅ | `probe731` PIE+RELATIVE; `probe732` JMP_SLOT; `probe733` 0x3000 image; `probe734` 64 KB/4 chunks; `probe736` real imports; `probe737` 256 KB/16 chunks; `probe738` XHR fetch | Still a self-contained loader proof; no full runtime/process setup yet |
 | 8 | Real AniketosHEN / `elfldr` ELF load + `_start` entry proof | Fetch real 8,813,968-byte `AniketosHEN.elf` (3 `PT_LOAD`, 439 `RELATIVE` + 81 symbol relocations, 78/78 NIDs) and real 397,024-byte `elfldr-1360.elf` (3 `PT_LOAD`, 140 `RELATIVE` + 24 imports); map into RWX `jitshm` and execute `_start` | ✅ entry proof / 🟡 full boot | `probe739` load+relocate; `probe740`–`probe744` crash diagnosis; `probe745` AniketosHEN entry (`loads=3`, `rela=439`, `sym=81`, `resCnt=78`, `entryOk=1`, `CODEEXEC=1`, `VERDICT 84`); `probe747` real `elfldr` entry (`loads=3`, `rela=140`, `sym=24`, `entryOk=1`, `CODEEXEC=1`, `VERDICT 102`) | `kpipe_addr`/`kdata_base_addr` were zero → both took `-14` path and needed diagnostic epilogue patches to return cleanly. Not the full HEN stack yet. |
-| 9 | Full AniketosHEN / elfldr handoff | Valid kernel pipe/kdata `payload_args`, unpatched `_start`, bootstrapper → TCP 9021/9020 → `elfldr`/onion loader on 14.00 | ⬜ next | Reference: `AniketosHEN` upstream (currently 13.60 max) + `elfldr` | Need real kpipe/kdata kernel R/W context and 14.00 offsets for upstream stack |
+| 9 | Real `payload_args` + kernel R/W `elfldr` init → full HEN stack | Real pipe2/socket kernel R/W (`kpipe_addr`, `kdata`), firmware query, 14.00 runtime-offset patch, real `elfldr` `__crt_start` → `payload_init`; next: full AniketosHEN/HEN stack | 🟡 in progress | `probe749`: `P749FW` `sdk_ps5_ver=0x14000039`; `P749KP` `pipeFile=0xffffb7d871b12400`, `kdata=0xffffffff95370000`, `ok=1`; `P749JX step=entry eax=0 ret=0 out=0 entryOk=1 CODEEXEC=1`; `VERDICT 110` | Full HEN stack (`main`/bootstrapper/elfldr services) not yet booted; AniketosHEN itself needs the same 14.00 runtime compatibility patch or newer SDK build. |
 | 10 | Full jailbroken homebrew runtime | Persistent kernel R/W, reboot-persistent hooks, `kstuff`/`ShadowMountPlus`/daemon/ShellUI Toolbox, homebrew loading | ⬜ | Future work | Reboot persistence + 14.00 ports/offsets; package/homebrew setup |
 | 11 | Linux boot on 14.00 | Custom bootloader/hypervisor path + Linux kernel + initramfs + drivers on retail 14.00 | ⬜ final goal | Future work | Hypervisor/boot path not solved on 14.xx; requires kernel + low-level boot chain |
 
@@ -64,7 +65,7 @@ flowchart TB
     S6["6 · Minimal ELF64 loader<br/>probe730"]:::done
     S7["7 · Full ELF64 features<br/>PIE · RELATIVE · JUMP_SLOT/NID · 256 KB"]:::done
     S8["8 · Real AniketosHEN + elfldr load + _start<br/>probe745/747 · entry proof (-14 path)"]:::partial
-    S9["9 · Full AniketosHEN / elfldr handoff<br/>valid kpipe/kdata · 14.00 stack"]:::todo
+    S9["9 · Real payload_args + kernel R/W elfldr init<br/>probe749 · payload_init=0 · full HEN stack next"]:::partial
     S10["10 · Full jailbroken homebrew runtime<br/>persistent R/W · kstuff · ShellUI"]:::todo
     S11["11 · Linux boot on 14.00<br/>HV/bootloader + kernel + drivers"]:::todo
 
@@ -77,9 +78,10 @@ flowchart TB
 
 ## Caveats
 
-- **Not a full jailbreak or Linux yet.** Stage 8 is an entry-execution proof:
-  AniketosHEN ran with zero `kpipe`/`kdata`, returned `-14` (`0xfffffff2`) to
-  `payloadout`, and needed the diagnostic epilogue patch to return cleanly.
+- **Not a full jailbreak or Linux yet.** Stage 9 is in progress: `probe749`
+  completed real `elfldr` `payload_init` with real kernel R/W `payload_args`
+  (`payloadout=0`), but the full AniketosHEN/HEN stack has not booted yet, and
+  AniketosHEN still needs a 14.00 runtime offset compatibility patch.
 - The Debug Settings physical write is **temporary per boot** (survives Guide
   exit/close while powered on; resets on reboot).
 - The loader supports ELF64 PIE, multiple segments, BSS, RELATIVE and
@@ -92,4 +94,5 @@ flowchart TB
 
 - [Debug Settings physical write](DEBUG_SETTINGS_14.00.md)
 - [JIT code execution + compiled C + ELF64 loader proof](CODE_EXEC_ELF_14.00.md)
+- [HEN / elfldr loader + real payload_args (probe731–749)](HEN_LOADER_14.00.md)
 - Latest repo: https://github.com/MotoSquid/PS5-14.00-Debug-Menu
