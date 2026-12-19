@@ -186,7 +186,8 @@ def main():
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certfile=CERT)
     try:
-        httpd = http.server.HTTPServer(("0.0.0.0", port), handler)
+        httpd = http.server.ThreadingHTTPServer(("0.0.0.0", port), handler)
+        httpd.daemon_threads = True
     except OSError as error:
         print("[LOG][ERR] cannot bind port %d: %s" % (port, error), flush=True)
         if dns_process is not None:
