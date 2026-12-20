@@ -3,9 +3,11 @@
 **Verified on retail PS5 14.00 — 2026-12-19.**
 
 The 14.00 exploit (`payload.probe757.js`) still has a probabilistic fd-table
-tail/tableB reclaim. If an attempt misses, the page shows a failure verdict and
-you need a fresh User's Guide WebContent process (`location.reload()` reuses
-the stale heap).
+tail reclaim (`leak=none`), which no longer requires guessing a single table
+page: the probe injects all matching target pages, probes the union of their
+candidate fds, and restores every modified page. If an attempt misses the tail
+stage, the page shows a failure verdict and you need a fresh User's Guide
+WebContent process (`location.reload()` reuses the stale heap).
 
 [`scripts/probe_retry.py`](scripts/probe_retry.py) automates that retry loop:
 

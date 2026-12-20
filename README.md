@@ -118,18 +118,29 @@ ELF64 loader, and AniketosHEN.
 > Center → Home, then open Settings from Home → ★Debug Settings.** After a
 > reboot, run the probe again.
 >
-> **Expect a few attempts:** the fd-table tail reclaim is probabilistic.
-> `probe722` adds a c2/P2 tail fallback, dual-donor free in round 9, and slot
-> flag bits that preserve `FREAD`/`FWRITE`; `probe730`+ constructs the ELF
-> `Uint8Array` lazily inside the map step to preserve heap behavior. On a tail
-> or tableB miss (`ready=0`, `leak=none`, or `hit=-1`), close and reopen the
-> User's Guide for a fresh WebContent process and retry. Avoid `location.reload()`
-> (it reuses the stale heap); a hard power-cycle between stubborn runs is fine.
-> On a live armed bridge, [`scripts/probe_retry.py`](scripts/probe_retry.py)
-> automates that fresh-WebContent retry (Circle → Cross only after a confirmed
-> miss). During an active probe with a stalled log it answers the browser's
-> occasional "stop loading the page?" prompt with **No** (Left → Cross) so the
-> probe can finish, and stops when a successful VERDICT leaves TCP 9021 open.
+> **Expect a few attempts for the first stage:** the fd-table tail reclaim
+> (`leak=none`) is still probabilistic, and `probe722` adds a c2/P2 tail
+> fallback, dual-donor free in round 9, and slot flag bits that preserve
+> `FREAD`/`FWRITE`; `probe730`+ constructs the ELF `Uint8Array` lazily inside
+> the map step to preserve heap behavior. The later table/fd stage is now much
+> more consistent: `probe757` scans **all** matching fd-table pages across
+> both donor regions (`c1`/`c2`), injects the fake file pointers into every
+> target page over dedicated rounds, probes the **union** of all candidate fds,
+> and restores every modified page in batches. Previously it picked one
+> "best" table page and probed only its candidates, so a live run could show
+> `hit=-1` with all candidates zero while a different table page was active.
+> On 2026-12-20 the multi-target build completed with
+> `P756F ...|ncand=32|ntgt=25|inj=25/25|hit=342|ok=1`, multiple table targets
+> returning fake flags, `P756K ...|restoreOk=1|restored=25/25|verifyOk=1|rootFinal=1`,
+> and auto-loaded AniketosHEN. On a tail miss (`leak=none` / `ready=0`), close
+> and reopen the User's Guide for a fresh WebContent process and retry.
+> Avoid `location.reload()` (it reuses the stale heap); a hard power-cycle
+> between stubborn runs is fine. On a live armed bridge,
+> [`scripts/probe_retry.py`](scripts/probe_retry.py) automates that
+> fresh-WebContent retry (Circle → Cross only after a confirmed miss). During
+> an active probe with a stalled log it answers the browser's occasional
+> "stop loading the page?" prompt with **No** (Left → Cross) so the probe can
+> finish, and stops when a successful VERDICT leaves TCP 9021 open.
 > It recovered a `pid81` miss on retry `pid85` (`hit=4096`, `verifyOk=1`,
 > `rootFinal=1`) and later runs unassisted on retries `pid102`, `pid105`, and
 > `pid111`. See [`PROBE_RETRY_14.00.md`](PROBE_RETRY_14.00.md) for setup and
