@@ -281,6 +281,7 @@ def main():
     last_nolog_action = time.time()
     logs_seen = bool(active_lines)
     stall_nudges = 0
+    ui_nudges = 0
     heartbeat = time.time()
     cycle_start = time.time()
     last_tag = ''
@@ -301,7 +302,7 @@ def main():
                     return 1
                 cur = retry_once()
                 deadline = time.time() + args.attempt_timeout
-                last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0
+                last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0; ui_nudges = 0
                 heartbeat = time.time(); cycle_start = time.time(); last_tag = ''
                 continue
         if activity:
@@ -327,8 +328,13 @@ def main():
                 answer_no()
                 last_log = time.time(); stall_nudges += 1
         elif logs_seen:
-            # Page setup/calibration running before P756A; just wait.
-            pass
+            # Inkjet page loaded but probe has not emitted any beacon yet: press
+            # Cross to activate the autofocused Jailbreak button.
+            if not last_tag and ui_nudges < 3 and time.time() - last_log >= 2.5:
+                print(f"[{now()}] Inkjet ready; pressing Cross for Jailbreak", flush=True)
+                press('cross')
+                ui_nudges += 1
+                last_log = time.time()
         else:
             # Nothing logged since Circle -> Cross. Try one Cross on Guide
             # selection (in case first Cross landed during animation), then if
@@ -342,13 +348,13 @@ def main():
                 print(f"[{now()}] page still not loading; retrying Circle -> Cross", flush=True)
                 cur = retry_once()
                 deadline = time.time() + args.attempt_timeout
-                last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0; cycle_start = time.time()
+                last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0; ui_nudges = 0; cycle_start = time.time()
 
         if time.time() > deadline:
             print(f"[{now()}] attempt timeout", flush=True)
             cur = retry_once()
             deadline = time.time() + args.attempt_timeout
-            last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0; cycle_start = time.time()
+            last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0; ui_nudges = 0; cycle_start = time.time()
         time.sleep(0.05)
 
 if __name__ == '__main__':

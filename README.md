@@ -2,14 +2,20 @@
   <img src="assets/banner.png" alt="Galberik Userland" width="100%">
 </p>
 
-# PS5 Galberik Userland
+# PS5 Galberik Userland — Inkjet PS5 14.00–14.10 Jailbreak
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-PS5-003791?style=for-the-badge&logo=playstation&logoColor=white" alt="platform">
   <img src="https://img.shields.io/badge/firmware-13.60%20%7C%2014.00%20%7C%2014.10-2ea44f?style=for-the-badge" alt="firmware">
+  <img src="https://img.shields.io/badge/Inkjet-jailbreak%2014.00--14.10-8957e5?style=for-the-badge" alt="Inkjet 14.00–14.10 jailbreak">
   <img src="https://img.shields.io/badge/privilege-userland%20(uid%201)-orange?style=for-the-badge" alt="privilege">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="license"></a>
 </p>
+
+**Inkjet** is the web launcher for the **Kraken** jailbreak chain on PS5
+**14.00–14.10**: open User's Guide, press **Jailbreak** to run the exploit, then
+press **Load HEN** to start AniketosHEN. `probe757` is selected on 14.00 and
+`probe1410` is selected automatically on 14.10.
 
 WebKit exploit for the PlayStation 5 User's Guide WebView, firmware 13.60
 through 14.10, with a PS5 14.00/14.10 extension covering kernel read/write,
@@ -278,7 +284,14 @@ On the console:
 1. Settings → Network → Set Up Internet Connection → Advanced → DNS:
    primary = host IP, secondary = `0.0.0.0`.
 2. Settings → User's Guide, accept the untrusted certificate once.
-3. The page runs the chain and reports progress through beacons.
+3. The **Inkjet** launcher appears instead of starting immediately:
+   - press **Jailbreak** to run `probe757` (or `probe1410` on 14.10);
+   - wait for `Jailbreak complete` and TCP 9021;
+   - press **Load HEN** to send/boot `bootstrapper.elf` and start AniketosHEN.
+   The page reports progress through beacons and the status line; the console
+   below shows the normal logs. Host auto-HEN is opt-in via
+   `host.py --auto-hen-on-success`, and `host.py --auto-jailbreak` can skip the
+   first button (or append `?auto=1` to the page URL).
 
 ## Chain
 

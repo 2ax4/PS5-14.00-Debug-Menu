@@ -315,7 +315,7 @@ class HttpsHandler(http.server.SimpleHTTPRequestHandler):
             state._ip_state(ip)["page_loads"] += 1
         state.event("page_load", ip, ua=self.headers.get("User-Agent", "")[:80])
         html = (ROOT / "document" / "en" / "ps5" / "index.html").read_text(encoding="utf-8")
-        cfg = ('<script>window.HEN_AUTOLOAD_URL = %s;</script>\n' %
+        cfg = ('<script>window.HEN_AUTOLOAD_URL = %s; window.HEN_AUTO_LOAD = true; window.AUTO_JAILBREAK = true;</script>\n' %
                json.dumps(self.server.autoload_url))
         html = html.replace("</head>", cfg + "</head>", 1)
         body = html.encode("utf-8")

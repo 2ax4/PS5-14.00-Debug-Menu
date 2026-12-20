@@ -15,10 +15,13 @@ WebContent process (`location.reload()` reuses the stale heap).
 - Leaves an active probe completely alone.
 - If the log stalls during an active probe, answers the browser's occasional
   **“stop loading the page?”** prompt with **No** (`Left` → `Cross`).
+- When the **Inkjet** page loads with no probe beacon yet, presses `Cross` once
+  to activate the autofocused **Jailbreak** button.
 - Only after a confirmed miss (`P756$` has `verifyOk=0`/`rootFinal=0` followed
   by `VERDICT`) sends **Circle → Cross** to reopen User's Guide in a fresh
   WebContent process.
-- Stops as soon as a successful `VERDICT` leaves TCP **9021** open.
+- Stops as soon as a successful `VERDICT` leaves TCP **9021** open, then sends
+  the HEN bootstrapper (`--no-auto-hen` disables that).
 - Retries up to `--max` misses (default 20).
 
 ## Requirements
@@ -64,8 +67,10 @@ Useful options:
 ```
 
 `host.py` also has its own post-success auto-HEN sender (`--auto-hen PATH`,
-`--no-auto-hen`) so a manual run can load HEN without the retry helper; it
-waits for TCP 9021, sends the bootstrapper, and tails the boot log.
+`--no-auto-hen`, `--auto-hen-on-success`, `--auto-jailbreak`) so a manual run
+can load HEN without the retry helper; in the default manual Inkjet flow the
+page sends a `HEN_LOAD` beacon when **Load HEN** is pressed, the host sends the
+bootstrapper, and the page polls `/hen/status` for progress.
 
 Typical console-line output:
 
