@@ -48,6 +48,9 @@ For an automated retry loop on a PC with a controller bridge, see
 [`PROBE_RETRY_14.00.md`](PROBE_RETRY_14.00.md) and run
 `python3 scripts/probe_retry.py --ps5 <PS5_IP>`.
 
+For a public server that remote testers can use with only one DNS setting, see
+[`Tester/README.md`](Tester/README.md).
+
 After testing, set DNS back to **Automatic** if you want normal internet/PSN
 resolution again.
 

@@ -245,6 +245,10 @@ ELF64-loader details, and
 [DEBUG_SETTINGS_14.00.md](DEBUG_SETTINGS_14.00.md) for the Debug Settings
 physical-write walkthrough.
 
+For a public server that remote testers can use with only one DNS setting
+(no laptop server or YouTube), see [`Tester/README.md`](Tester/README.md) and
+[`Tester/server.py`](Tester/server.py).
+
 `sudo` is required on Linux and macOS to bind `443` and `53`. On Windows run
 `py host.py` (or `python host.py`) without elevation, and allow Python through
 the firewall once so the console can reach the HTTPS host.
@@ -506,6 +510,8 @@ easy_hen_server.py               one-command tester server: exploit page + boots
 EASY_HEN_TESTERS.md              tester steps for the easy server
 ANIKETOSHEN_14.00.md             live + source-rebuilt AniketosHEN v0.04w on 14.00
 14.10-DEBUG-MENU.md              14.10 Debug Settings, JIT, elfldr loader, AniketosHEN
+Tester/README.md                 public remote-tester server guide + capacity + telemetry
+Tester/server.py                 public DNS + HTTPS page + HTTP bootstrapper pull server
 artifacts/aniketoshen-1400/      source patch, BUILD_INFO, SHA1SUMS (rebuilt 14.00 ELFs in release)
 ROADMAP_14.00.md                 visual progress ladder: retail 14.00 → Linux
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
