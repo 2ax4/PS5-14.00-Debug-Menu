@@ -260,9 +260,10 @@ function inkjetLoadHenUrl(url) {
         const welcome = txt.indexOf('welcome to AniketosHEN') >= 0;
         report(`tries=${tries}|status=${xhr.status}|len=${txt.length}|done=${done ? 1 : 0}|welcome=${welcome ? 1 : 0}`);
         if (welcome || done) {
-          inkjetSetHenReady('HEN is up — welcome to AniketosHEN.');
+          inkjetSetHenReady('HEN is up — welcome to AniketosHEN. Press Reload HEN to reload without re-jailbreaking.');
         } else if (xhr.status >= 200 && xhr.status < 300) {
-          inkjetSetStatus('Bootstrapper sent — HEN is starting on the PS5… please wait.', 'busy');
+          inkjetSetHenBusy(false);
+          inkjetSetStatus('Bootstrapper sent — if HEN does not appear, press Load HEN / Reload HEN to retry.', 'busy');
         } else {
           inkjetHenFailed(`Load HEN returned HTTP ${xhr.status}. Press Load HEN to retry.`);
         }
@@ -309,15 +310,21 @@ function inkjetPollHenHost() {
         let st = null;
         try { st = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
         if (st && (st.state === 'live' || st.state === 'done')) {
-          inkjetSetHenReady(st.message || 'HEN is up.');
+          inkjetSetHenReady((st.message || 'HEN is up.') + ' Back out to Home to show the overlay and Toolbox. Press Reload HEN to reload without re-jailbreaking.');
+          return;
+        }
+        if (st && st.state === 'stalled') {
+          inkjetHenFailed((st.message || 'Bootstrapper sent, but HEN did not report ready.') + ' Press Retry HEN to try again without re-jailbreaking.');
           return;
         }
         if (st && st.state === 'failed') {
-          inkjetHenFailed((st.message || 'HEN load failed.') + ' Press Load HEN to retry.');
+          inkjetHenFailed((st.message || 'HEN load failed.') + ' Press Retry HEN to try again without re-jailbreaking.');
           return;
         }
         if (st && st.state === 'sent') {
-          inkjetSetStatus('Bootstrapper sent — HEN is starting on the PS5… please wait.', 'busy');
+          inkjetSetStatus('Bootstrapper sent — back out to Home now (Circle or PS → Home) so HEN can inject the Toolbox.', 'busy');
+        } else if (st && st.state === 'booting') {
+          inkjetSetStatus('Back out to Home now so HEN can inject the Toolbox' + (st.message ? ' — ' + st.message : '') + '.', 'busy');
         } else if (st && st.state !== 'idle' && st.message) {
           inkjetSetStatus(st.message, 'busy');
         } else if (st && st.state === 'idle') {
@@ -346,7 +353,7 @@ function inkjetPollHenHost() {
 
 function inkjetLoadHenHost() {
   inkjetSetHenBusy(true);
-  inkjetSetStatus('Requesting HEN bootstrapper from host… please wait.', 'busy');
+  inkjetSetStatus('Requesting HEN bootstrapper from host… after it is sent, back out to Home so the Toolbox can load.', 'busy');
   try {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/beacon/HEN_LOAD', true);
@@ -357,7 +364,7 @@ function inkjetLoadHenHost() {
     xhr.onerror = function () {
       inkjetHenFailed('Could not request HEN from host. Press Load HEN to retry.');
     };
-    xhr.send('ui=inkjet&t=' + Date.now());
+    xhr.send('ui=inkjet&force=1&t=' + Date.now());
   } catch (error) {
     inkjetHenFailed('Could not request HEN from host: ' + String((error && error.message) || error));
   }

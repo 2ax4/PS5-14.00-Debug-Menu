@@ -291,7 +291,10 @@ On the console:
 3. The **Inkjet** launcher appears instead of starting immediately:
    - press **Jailbreak** to run `probe757` (or `probe1410` on 14.10);
    - wait for `Jailbreak complete` and TCP 9021;
-   - press **Load HEN** to send/boot `bootstrapper.elf` and start AniketosHEN.
+   - press **Load HEN** to send/boot `bootstrapper.elf` and start AniketosHEN;
+   once the host says the bootstrapper was **sent** (~3–4 s), back out of
+   User’s Guide to the Home screen so the daemon can inject the Toolbox (it
+   waits for no running app; staying in Guide hits the 45 s timeout).
    The page reports progress through beacons and the status line; the console
    below shows the normal logs. Host auto-HEN is opt-in via
    `host.py --auto-hen-on-success`, and `host.py --auto-jailbreak` can skip the
