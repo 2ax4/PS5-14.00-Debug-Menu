@@ -665,7 +665,7 @@ def main():
 
     print("")
     print("============================================================")
-    print("  PS5 14.00 — PUBLIC TESTER SERVER")
+    print("  PS5 14.00 / 14.10 — PUBLIC TESTER SERVER")
     print("============================================================")
     print("Public IP      : %s" % ip)
     print("DNS            : udp/%d  (manuals.playstation.net -> %s)" % (
