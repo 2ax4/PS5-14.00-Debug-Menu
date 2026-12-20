@@ -220,17 +220,18 @@ function inkjetSetHenBusy(busy) {
 }
 
 function inkjetSetHenReady(message) {
-  inkjet.henBusy = true;
+  inkjet.henBusy = false;
   if (inkjet.henBtn) {
-    inkjet.henBtn.disabled = true;
-    inkjet.henBtn.textContent = 'HEN Ready';
+    inkjet.henBtn.disabled = false;
+    inkjet.henBtn.textContent = 'Reload HEN';
   }
   inkjetSetProgress(false);
-  inkjetSetStatus(message || 'HEN is up.', 'ok');
+  inkjetSetStatus(message || 'HEN is up. Press Reload HEN if it did not appear.', 'ok');
 }
 
 function inkjetHenFailed(message) {
   inkjetSetHenBusy(false);
+  if (inkjet.henBtn) inkjet.henBtn.textContent = 'Retry HEN';
   inkjetSetStatus(message, 'err');
 }
 
