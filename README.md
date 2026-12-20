@@ -22,6 +22,10 @@ through 14.10, with a PS5 14.00/14.10 extension covering kernel read/write,
 Debug Settings, unsigned `jitshm` code execution, a compiled C payload, an
 ELF64 loader, and AniketosHEN.
 
+> ### 🦑 End-user jailbreak: [PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailbreak)
+>
+> **New here?** Use the community repo **[MotoSquid/PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailbreak)** — it has the **Inkjet** web launcher (`Jailbreak` → `Load HEN`), step-by-step instructions and screenshots. This repository is the research and exploit engine behind Kraken.
+
 <p align="center">
   <img src="https://img.shields.io/badge/PS5%2014.00%20Debug%20Settings-UNLOCKED-8957e5?style=for-the-badge" alt="14.00 Debug Settings unlocked">
   <img src="https://img.shields.io/badge/PS5%2014.00%20ELF64%20LOADER-PROOF-2ea44f?style=for-the-badge" alt="14.00 ELF64 loader proof">
