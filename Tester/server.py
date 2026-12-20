@@ -71,6 +71,7 @@ class TesterState:
             "successes": 0,
             "tail_misses": 0,
             "candidate_misses": 0,
+            "userland_failures": 0,
             "other_failures": 0,
             "bootstrapper_pulls": 0,
             "hen_confirmed": 0,
@@ -214,8 +215,16 @@ class TesterState:
                 info = self.attempts.get((ip, pid))
                 result = info.get("result") if info else "unknown"
                 dur = (time.time() - info["started"]) if info and info.get("started") else None
-            self.event("verdict", ip, pid=pid, result=result,
-                       duration_s=("%.1f" % dur) if dur is not None else None)
+            if not pid.isdigit():
+                # Userland failure before the P756/P1410 kernel probe starts
+                # (for example PACKED_CLEANUP_UNSAFE|err=WEAKPTR_SHAPE_FIRST).
+                with self.lock:
+                    self.stats["userland_failures"] += 1
+                self.event("userland_fail", ip, reason=pid[:240],
+                           duration_s=("%.1f" % dur) if dur is not None else None)
+            else:
+                self.event("verdict", ip, pid=pid, result=result,
+                           duration_s=("%.1f" % dur) if dur is not None else None)
 
         elif tag in ("HEN_PULL", "HEN_PULL_ERR", "HEN_AUTOLOAD"):
             with self.lock:
@@ -229,6 +238,11 @@ class TesterState:
                         self.stats["hen_confirmed"] += 1
                         ipst["hen_confirmed"] += 1
             self.event("hen_pull", ip, pid=pid, tag=tag, data=data[:300])
+
+        elif tag == "STAGE_WEAK":
+            # Userland preload/geometry diagnostic (see issue #6 Slim WEAKPTR).
+            self.event("stage_weak", ip, pid=self._current_pid(ip),
+                       data=data[:300])
 
         elif tag in ("POC_ERR", "POC_PREP_ERR", "POC_FINISH_ERR", "POC_LOAD_RETRY",
                      "STAGE_STOP", "STAGE_BOOT"):
@@ -268,6 +282,7 @@ class TesterState:
             print("successes   : %d" % self.stats["successes"])
             print("tail misses : %d" % self.stats["tail_misses"])
             print("cand misses : %d" % self.stats["candidate_misses"])
+            print("userland    : %d" % self.stats["userland_failures"])
             print("other fails : %d" % self.stats["other_failures"])
             print("boot pulls  : %d" % self.stats["bootstrapper_pulls"])
             print("HEN confirm : %d" % self.stats["hen_confirmed"])

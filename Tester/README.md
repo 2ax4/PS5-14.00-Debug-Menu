@@ -75,18 +75,21 @@ Tracked events:
 
 | Event | What it tells you |
 |---|---|
-| `page_load` | tester reached the exploit page |
-| `attempt_start` | `probe757` started (pid) |
+| `page_load` | tester reached the exploit page (includes User-Agent) |
+| `attempt_start` | `probe757`/`probe1410` started (pid) |
 | `attempt_setup` | tail reclaim hit or missed (`tail_hit=1/0`) |
 | `attempt_candidate` | table/fake-fd stage (`ready`, `hit`) |
+| `attempt_cred` | 14.10 credential walk (`credOk`) |
 | `probe_entry` | `elfldr` entry result (`ok`, `out`, `CODEEXEC`) |
 | `probe_result` | `success`, `tail_miss`, `candidate_miss`, or `other_fail` |
 | `verdict` | final verdict and attempt duration |
+| `userland_fail` | failure before the kernel probe (`WEAKPTR_SHAPE_FIRST`, stage stops) |
+| `stage_weak` | preload/geometry diagnostic from `arw.js` when weakptr shape fails |
 | `bootstrapper_http` | console downloaded `bootstrapper.elf` (bytes) |
 | `hen_pull` | page reports socksrv response and whether logs showed `boot step: done` / `welcome to AniketosHEN` |
 
 Primary counters: attempts, successes, **tail misses**, **candidate misses**,
-bootstrapper pulls, HEN confirmations, unique testers.
+**userland failures**, bootstrapper pulls, HEN confirmations, unique testers.
 
 Useful derived metrics after a test round:
 - success rate per attempt = successes / attempts
