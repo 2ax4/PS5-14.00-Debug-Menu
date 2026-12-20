@@ -12,9 +12,9 @@
 </p>
 
 WebKit exploit for the PlayStation 5 User's Guide WebView, firmware 13.60
-through 14.10, with a PS5 14.00 extension covering kernel read/write, Debug
-Settings, unsigned `jitshm` code execution, a compiled C payload, and an ELF64
-loader proof.
+through 14.10, with a PS5 14.00/14.10 extension covering kernel read/write,
+Debug Settings, unsigned `jitshm` code execution, a compiled C payload, an
+ELF64 loader, and AniketosHEN.
 
 <p align="center">
   <img src="https://img.shields.io/badge/PS5%2014.00%20Debug%20Settings-UNLOCKED-8957e5?style=for-the-badge" alt="14.00 Debug Settings unlocked">
@@ -207,7 +207,7 @@ replaces `Vector<std::reference_wrapper<CSSFontFace>>` with
 |---|---|---|---|---|
 | `13.60` | `Neko.1340` (`e63acdc1…`) | verified | device-calibrated | reference profile |
 | `14.00` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings physical write + ELF64/HEN loader + **source-rebuilt AniketosHEN v0.04w live on 14.00** |
-| `14.10` | `Neko.1400` | verified against dumps | device-calibrated | tested on device |
+| `14.10` | `Neko.1400` | verified against dumps | device-calibrated | tested on device; Debug Settings physical write + JIT + elfldr TCP 9021 + AniketosHEN (14.00-patched assets) live via `payload.probe1410.js` |
 | `14.20`+ | — | — | — | patched upstream, not supported |
 
 `14.00` and `14.10` NKWebKit LOAD segments are byte-identical, so the WebKit
@@ -229,7 +229,11 @@ sudo python3 host.py
 
 This repository's 14.00 probe is the default POC
 (`window.POC_SCRIPT = 'payload.probe757.js'` in `document/en/ps5/index.html`).
-For the upstream base notification demo, change it to `payload.js`.
+On firmware 14.10, `src/main.js` automatically selects
+`payload.probe1410.js` when the default is configured; see
+[14.10-DEBUG-MENU.md](14.10-DEBUG-MENU.md) for the verified 14.10 Debug
+Settings, JIT, elfldr TCP 9021 loader, and AniketosHEN walkthrough. For the
+upstream base notification demo, change it to `payload.js`.
 See [ANIKETOSHEN_14.00.md](ANIKETOSHEN_14.00.md) for the live AniketosHEN
 14.00 port / evidence / patched artifacts,
 [HOMEBREW_LOADER_14.00.md](HOMEBREW_LOADER_14.00.md) for the stable
@@ -501,6 +505,7 @@ scripts/probe_retry.py           host-log watcher + armed controller-bridge retr
 easy_hen_server.py               one-command tester server: exploit page + bootstrapper auto-send
 EASY_HEN_TESTERS.md              tester steps for the easy server
 ANIKETOSHEN_14.00.md             live + source-rebuilt AniketosHEN v0.04w on 14.00
+14.10-DEBUG-MENU.md              14.10 Debug Settings, JIT, elfldr loader, AniketosHEN
 artifacts/aniketoshen-1400/      source patch, BUILD_INFO, SHA1SUMS (rebuilt 14.00 ELFs in release)
 ROADMAP_14.00.md                 visual progress ladder: retail 14.00 → Linux
 assets/debug-settings-14.00.png  PS5 14.00 Debug Settings console screenshot
@@ -522,6 +527,10 @@ evidence/14.00-elfldr-payload-init-host.log  successful probe749 host run
 evidence/14.00-hen-loader-milestones.log     selected probe731-749 beacons
 evidence/14.00-elf-loader-host.log         successful probe730 host run
 evidence/14.00-codeexec-milestones.log     selected probe723-730 beacons
+evidence/14.10-debug-settings-host.log    successful 14.10 Debug Settings host run
+evidence/14.10-elfloader-host.log         successful 14.10 elfldr loader host run
+evidence/14.10-aniketoshen-daemon.log     14.10 AniketosHEN daemon + Toolbox online
+evidence/14.10-aniketoshen-util.log       14.10 AniketosHEN Utilities + ShellUI attached
 evidence/14.00-debug-settings-physical-host.log  successful probe722 physical-write run
 evidence/14.00-debug-settings-host.log           earlier probe714 PTE-remap run
 SANDBOX_MAP.md                   Phase 1 sandbox probe details and raw results
@@ -535,6 +544,7 @@ document/en/ps5/
   src/poc/payload.probe723.js … payload.probe730.js  JIT code exec → ELF64 loader proof
   src/poc/payload.probe731.js … payload.probe749.js  overnight loader / AniketosHEN / elfldr
   src/poc/payload.probe750.js … payload.probe757.js  stable elfldr-v0.28 TCP 9021 loader
+  src/poc/payload.probe1410.js   14.10 Debug Settings + JIT + elfldr loader (auto-selected on 14.10)
   src/poc/probe757_payload.elf   stock elfldr-v0.28.elf loaded by probe757
   src/poc/hello_thunk.s / .elf   TCP 9021 test payload (HELLO_VIA_THUNK)
   src/poc/net_thunk.s / .elf     TCP 9021 network callback payload
