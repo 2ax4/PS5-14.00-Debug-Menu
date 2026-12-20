@@ -58,7 +58,14 @@ Useful options:
 --attempt-timeout S   per-attempt timeout in seconds (default 120)
 --stall-seconds S     active-probe stall threshold before answering No (default 5)
 --no-log-timeout S    wait before a Cross nudge for a blocking modal (default 15)
+--auto-hen            send bootstrapper.elf to TCP 9021 after success (default)
+--no-auto-hen         stop after probe success; do not send HEN
+--bootstrapper PATH   bootstrapper path (default: artifacts/aniketoshen-1400/bootstrapper.elf)
 ```
+
+`host.py` also has its own post-success auto-HEN sender (`--auto-hen PATH`,
+`--no-auto-hen`) so a manual run can load HEN without the retry helper; it
+waits for TCP 9021, sends the bootstrapper, and tails the boot log.
 
 Typical console-line output:
 

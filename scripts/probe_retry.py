@@ -101,6 +101,70 @@ def wait_success(cur):
     print(f"[{now()}] VERDICT success but 9021 closed pid={cur.get('pid')}; treating as miss", flush=True)
     return False
 
+DEFAULT_BOOTSTRAPPER = pathlib.Path(__file__).resolve().parent.parent / 'artifacts' / 'aniketoshen-1400' / 'bootstrapper.elf'
+
+
+def wait_port(port, seconds):
+    t0 = time.time()
+    while time.time() - t0 < seconds:
+        if port_open(port, 0.3):
+            return True
+        time.sleep(0.2)
+    return port_open(port, 0.3)
+
+
+def auto_send_hen(args, cur):
+    """After a successful probe, send the AniketosHEN bootstrapper to 9021."""
+    if not args.auto_hen:
+        return
+    if wait_port(9048, 0.3):
+        print(f"[{now()}] HEN already running (TCP 9048 open); skipping bootstrapper send", flush=True)
+        return
+    path = pathlib.Path(args.bootstrapper)
+    if not path.is_file():
+        print(f"[{now()}] bootstrapper not found: {path}; skipping auto-HEN", flush=True)
+        return
+    data = path.read_bytes()
+    print(f"[{now()}] AUTO-HEN: sending {path.name} ({len(data)} bytes) to {PS5}:9021", flush=True)
+    try:
+        s = socket.create_connection((PS5, 9021), timeout=10)
+        s.settimeout(60)
+        t0 = time.time()
+        s.sendall(data)
+        print(f"[{now()}] AUTO-HEN: sent in {time.time()-t0:.2f}s; waiting for boot logs", flush=True)
+        s.settimeout(1.0)
+        deadline = time.time() + 100
+        buf = b''
+        while time.time() < deadline:
+            try:
+                b = s.recv(4096)
+                if not b:
+                    break
+                buf += b
+                while b'\n' in buf:
+                    line, buf = buf.split(b'\n', 1)
+                    txt = line.decode('utf-8', 'replace').strip()
+                    if txt:
+                        print(f"[{now()}] HEN: {txt}", flush=True)
+            except socket.timeout:
+                continue
+        s.close()
+    except Exception as exc:
+        print(f"[{now()}] AUTO-HEN: send failed: {exc}", flush=True)
+        return
+    if wait_port(9048, 30):
+        print(f"[{now()}] HEN_LIVE: TCP 9048 open", flush=True)
+    else:
+        print(f"[{now()}] AUTO-HEN: sent but TCP 9048 did not open", flush=True)
+
+
+def finish_success(args, cur):
+    if not wait_success(cur):
+        return False
+    auto_send_hen(args, cur)
+    return True
+
+
 def retry_once():
     print(f"[{now()}] confirmed miss; retrying via Circle -> Cross", flush=True)
     # Let the browser finish its post-VERDICT cleanup, then give the Guide UI
@@ -131,6 +195,12 @@ def main():
     ap.add_argument('--attempt-timeout', type=float, default=120.0)
     ap.add_argument('--stall-seconds', type=float, default=5.0)
     ap.add_argument('--no-log-timeout', type=float, default=15.0)
+    ap.add_argument('--auto-hen', dest='auto_hen', action='store_true', default=True,
+                    help='after a probe hit, send bootstrapper.elf to 9021 (default)')
+    ap.add_argument('--no-auto-hen', dest='auto_hen', action='store_false',
+                    help='stop after probe success; do not send HEN')
+    ap.add_argument('--bootstrapper', default=str(DEFAULT_BOOTSTRAPPER),
+                    help='path to AniketosHEN bootstrapper.elf')
     args = ap.parse_args()
     PS5 = args.ps5
     HOST_LOG = pathlib.Path(args.host_log)
@@ -194,7 +264,7 @@ def main():
             if new and any(is_activity_line(l) for l in new):
                 cur['last_line'] = time.time()
                 res = parse_lines(new, cur)
-                if res == 'success' and wait_success(cur):
+                if res == 'success' and finish_success(args, cur):
                     return 0
                 cur['active'] = True
                 break
@@ -202,6 +272,7 @@ def main():
         if not cur['active']:
             if last_ok and port_open(9021):
                 print(f"[{now()}] last attempt already succeeded and TCP 9021 is open", flush=True)
+                auto_send_hen(args, cur)
                 return 0
             cur = retry_once()
 
@@ -220,7 +291,7 @@ def main():
         activity = [l for l in lines if is_activity_line(l)]
         if lines:
             result = parse_lines(lines, cur)
-            if result == 'success' and wait_success(cur):
+            if result == 'success' and finish_success(args, cur):
                 return 0
             if result == 'miss':
                 misses += 1
@@ -259,18 +330,25 @@ def main():
             # Page setup/calibration running before P756A; just wait.
             pass
         else:
-            # Nothing logged since Circle -> Cross: one Cross can clear a known
-            # error/memory modal blocking the page from loading.
-            if time.time() - last_nolog_action >= args.no_log_timeout and stall_nudges < 3:
-                print(f"[{now()}] no page beacons yet; one Cross nudge for known modal", flush=True)
+            # Nothing logged since Circle -> Cross. Try one Cross on Guide
+            # selection (in case first Cross landed during animation), then if
+            # still silent do a full Circle -> Cross again instead of waiting.
+            idle = time.time() - last_nolog_action
+            if idle >= 4.0 and stall_nudges == 0:
+                print(f"[{now()}] no page activity after 4s; pressing Cross once", flush=True)
                 press('cross')
-                last_nolog_action = time.time(); stall_nudges += 1
+                last_nolog_action = time.time(); stall_nudges = 1
+            elif idle >= 4.0:
+                print(f"[{now()}] page still not loading; retrying Circle -> Cross", flush=True)
+                cur = retry_once()
+                deadline = time.time() + args.attempt_timeout
+                last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0; cycle_start = time.time()
 
         if time.time() > deadline:
             print(f"[{now()}] attempt timeout", flush=True)
             cur = retry_once()
             deadline = time.time() + args.attempt_timeout
-            last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0
+            last_log = time.time(); last_nolog_action = time.time(); logs_seen = False; stall_nudges = 0; cycle_start = time.time()
         time.sleep(0.05)
 
 if __name__ == '__main__':

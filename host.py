@@ -9,6 +9,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -18,6 +19,90 @@ CONFIG_DIR = os.path.join(ROOT, "config")
 # Use user-writable path for dns.conf to avoid permission issues
 DNS_CONF = os.path.join(tempfile.gettempdir(), "galberik_dns.conf")
 DNS_SCRIPT = os.path.join(ROOT, "scripts", "fakedns.py")
+AUTO_HEN_DEFAULT = os.path.join(ROOT, "artifacts", "aniketoshen-1400", "bootstrapper.elf")
+PS5_IP = os.environ.get("PS5_IP", "192.168.1.185")
+AUTO_HEN = True
+AUTO_HEN_CLI = AUTO_HEN_DEFAULT
+_AUTO_HEN_LOCK = threading.Lock()
+_AUTO_HEN_STARTED = False
+
+
+def port_open(host, port, timeout=0.5):
+    try:
+        sock = socket.create_connection((host, port), timeout=timeout)
+        sock.close()
+        return True
+    except OSError:
+        return False
+
+
+def wait_port(host, port, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if port_open(host, port, 0.3):
+            return True
+        time.sleep(0.2)
+    return port_open(host, port, 0.3)
+
+
+def auto_hen_worker():
+    global _AUTO_HEN_STARTED
+    try:
+        if not wait_port(PS5_IP, 9021, 25):
+            print("[LOG] AUTO-HEN: TCP 9021 did not open", flush=True)
+            return
+        if wait_port(PS5_IP, 9048, 0.3):
+            print("[LOG] AUTO-HEN: HEN already running (9048 open)", flush=True)
+            return
+        if not AUTO_HEN or not os.path.isfile(AUTO_HEN_CLI):
+            print("[LOG] AUTO-HEN: bootstrapper missing: %s" % AUTO_HEN_CLI, flush=True)
+            return
+        with open(AUTO_HEN_CLI, "rb") as fp:
+            data = fp.read()
+        print("[LOG] AUTO-HEN: sending %s (%d bytes) to %s:9021" %
+              (os.path.basename(AUTO_HEN_CLI), len(data), PS5_IP), flush=True)
+        sock = socket.create_connection((PS5_IP, 9021), timeout=10)
+        sock.settimeout(60)
+        t0 = time.time()
+        sock.sendall(data)
+        print("[LOG] AUTO-HEN: sent in %.2fs; reading boot logs" % (time.time()-t0), flush=True)
+        sock.settimeout(1.0)
+        deadline = time.time() + 100
+        buf = b""
+        while time.time() < deadline:
+            try:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                buf += chunk
+                while b"\n" in buf:
+                    line, buf = buf.split(b"\n", 1)
+                    txt = line.decode("utf-8", "replace").strip()
+                    if txt:
+                        print("[LOG] HEN: " + txt, flush=True)
+            except socket.timeout:
+                continue
+        sock.close()
+        if wait_port(PS5_IP, 9048, 30):
+            print("[LOG] AUTO-HEN: HEN_LIVE (TCP 9048 open)", flush=True)
+        else:
+            print("[LOG] AUTO-HEN: sent but TCP 9048 did not open", flush=True)
+    except Exception as exc:
+        print("[LOG] AUTO-HEN: failed: %s" % exc, flush=True)
+    finally:
+        with _AUTO_HEN_LOCK:
+            _AUTO_HEN_STARTED = False
+
+
+def start_auto_hen():
+    global _AUTO_HEN_STARTED
+    if not AUTO_HEN:
+        return
+    with _AUTO_HEN_LOCK:
+        if _AUTO_HEN_STARTED:
+            return
+        _AUTO_HEN_STARTED = True
+    threading.Thread(target=auto_hen_worker, daemon=True).start()
 
 
 class RequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -76,6 +161,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         tag = self.path[len("/beacon/"):]
         data = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8", "replace")
         print("[LOG] beacon %s %s" % (tag, data), flush=True)
+        if tag == "P756$" and "verifyOk=1" in data and "rootFinal=1" in data:
+            start_auto_hen()
         self.send_response(204)
         self.end_headers()
 
@@ -151,12 +238,20 @@ def start_dns(ip, port):
 
 
 def main():
+    global PS5_IP, AUTO_HEN_CLI, AUTO_HEN
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", default=os.environ.get("PS5_HOST_PORT", "443"))
     parser.add_argument("--dns-port", default=os.environ.get("PS5_DNS_PORT", "53"))
     parser.add_argument("--ip", default=os.environ.get("PS5_IP", ""))
     parser.add_argument("--no-dns", action="store_true")
+    parser.add_argument("--ps5", default=PS5_IP)
+    parser.add_argument("--auto-hen", default=AUTO_HEN_DEFAULT,
+                        help="bootstrapper.elf to send after probe success")
+    parser.add_argument("--no-auto-hen", action="store_true")
     args = parser.parse_args()
+    PS5_IP = args.ps5
+    AUTO_HEN_CLI = args.auto_hen
+    AUTO_HEN = not args.no_auto_hen
 
     try:
         port = int(args.port)
